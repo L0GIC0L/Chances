@@ -1,0 +1,11 @@
+<resources>
+    <color name="ink">#FF121318</color>
+    <color name="ivory">#FFFBF8F2</color>
+    <color name="gold">#FFD4A84B</color>
+    <color name="gold_light">#FFF3DDA0</color>
+    <color name="gold_deep">#FF8C6A1E</color>
+    <color name="sapphire">#FF3F6FD8</color>
+    <color name="emerald">#FF2E9E78</color>
+    <color name="burgundy">#FFB0405A</color>
+    <color name="amethyst">#FF7D5BC9</color>
+</resources>
