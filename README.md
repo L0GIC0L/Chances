@@ -1,1 +1,58 @@
 # Chances
+
+A Material You (Material 3 Expressive-style) Android app for leaving things to luck, built for the
+Pixel Fold: outer screen, inner screen and tabletop posture.
+
+**Download:** grab `Chances.apk` from the [latest release](../../releases/latest).
+
+| | | |
+|---|---|---|
+| ![Gallery](docs/phone-gallery.webp) | ![Coin mid-toss](docs/phone-coin-mid.webp) | ![Dice tumbling](docs/phone-dice-mid.webp) |
+| ![Wheel](docs/phone-wheel-mid.webp) | ![Straws](docs/phone-straws-done.webp) | ![Oracle](docs/phone-oracle-done.webp) |
+
+![Unfolded](docs/unfolded-wheel.webp)
+
+## Tools
+
+| Tool | What happens |
+|---|---|
+| **Coin Toss** | A gold coin with a real edge is thrown into the air, spins end over end in 3D, lands with a squash. Tracks heads, tails and streaks. |
+| **Dice** | d4 – d20, 1 – 6 dice. Dice tumble while morphing through expressive shapes, then settle one after another. Shake the phone to roll. Shows the exact odds of the total. |
+| **Draw Straws** | Striped paper straws are shuffled in a fist; each player pulls one. The short one glows. |
+| **Wheel** | Drag or fling it. Every peg ticks the pointer (with haptics) and the rim lights chase while it spins. Editable entries and presets. |
+| **Cards** | A burgundy-and-gilt deck. Cards fly off the deck and flip in 3D; earlier draws fan out below. |
+| **Number** | Odometer reels that stop left to right. Any range, optional "no repeats" raffle mode. |
+| **Oracle** | Ask a yes-or-no question; the sphere shakes, the liquid churns and an answer surfaces. Shake to ask. |
+| **Rock Paper Scissors** | You versus chance, with the "Rock… Paper… Scissors… Shoot!" pump and a running score. |
+| **Decide** | A spotlight races across your options and slows to a stop, or shuffles them into a random order. |
+
+Every result springs into a card with its probability ("1 in 6 · 16.7%"), fires a burst of shape confetti
+behind/around the result, and is saved to **History**.
+
+## Design
+
+- Material 3 with a custom "ink & champagne" scheme; each tool has its own jewel-tone accent
+  (gold, sapphire, terracotta, emerald, burgundy, teal, amethyst, saffron, plum). On Android 12+ the
+  palette button on the home screen switches the app chrome to your wallpaper colours.
+- Shapes come from `androidx.graphics:graphics-shapes` (rounded polygons and morphs), the same
+  primitive behind Material 3 Expressive shapes.
+- Adaptive layout: `NavigationSuiteScaffold` (bottom bar folded, rail unfolded) and
+  `NavigableListDetailPaneScaffold` (tool list and tool side by side when unfolded).
+- Tabletop posture: when the Fold is half-opened, the animation sits above the hinge and the controls below.
+- No orientation lock, no letterboxing; state lives in a `ViewModel`, so folding/unfolding keeps it.
+
+## Building
+
+Requires JDK 21 and the Android SDK with `platforms;android-37.2`.
+
+```bash
+./gradlew assembleRelease          # app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest        # Robolectric screenshot tests → screenshots/*.png
+```
+
+GitHub Actions builds the APK on every push (artifact `Chances-apk`) and attaches it to a GitHub
+release when a `v*` tag is pushed.
+
+The release APK is signed with `signing/chances.keystore`, a key committed on purpose with the
+public debug passwords so that local and CI builds can update each other. It is fine for sideloading;
+use your own key before publishing to the Play Store.
