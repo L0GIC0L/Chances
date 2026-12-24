@@ -1,0 +1,214 @@
+package com.l0gic0l.chances.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import com.l0gic0l.chances.data.AccentColor
+import com.l0gic0l.chances.data.AppColors
+import com.l0gic0l.chances.data.ChancesViewModel
+import com.l0gic0l.chances.data.Corners
+import com.l0gic0l.chances.data.PaletteStyle
+import com.l0gic0l.chances.data.ThemeMode
+import com.l0gic0l.chances.data.UiPrefs
+import com.l0gic0l.chances.tools.Tool
+import com.l0gic0l.chances.ui.adaptive.Fold
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** The settings, in the whole app. Leaves pictures in /screenshots, as ScreenshotTest does. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
+class AppTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var model: ChancesViewModel
+
+    private fun open(prefs: UiPrefs = UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false), fold: Fold = Fold()) {
+        model = ChancesViewModel(compose.activity.application)
+        model.changeLook { prefs }
+        compose.setContent { ChancesApp(model, fold) }
+        compose.waitForIdle()
+    }
+
+    private fun go(text: String) {
+        compose.onAllNodesWithText(text).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun picture(name: String) {
+        val dir = File(System.getProperty("screenshots.dir") ?: "screenshots").apply { mkdirs() }
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun tour(name: String, prefs: UiPrefs) {
+        open(prefs)
+        model.record(Tool.Coin, "Heads", "1 in 2 · 50.0%")
+        model.record(Tool.Dice, "Total 9 (2d6)", "4 + 5")
+        model.record(Tool.Wheel, "Ramen", "6 options")
+        go("History")
+        picture("$name-history")
+        go("Settings")
+        picture("$name-settings")
+        go("Look")
+        picture("$name-look")
+    }
+
+    @Test fun light() = tour("app-light", UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false))
+
+    @Test fun dark() = tour("app-dark", UiPrefs(theme = ThemeMode.DARK, dynamicColor = false))
+
+    @Test fun gold() = tour("app-gold", UiPrefs(theme = ThemeMode.DARK, colors = AppColors.NAVY_GOLD))
+
+    @Test fun another() = tour("app-another", UiPrefs(theme = ThemeMode.DARK, dynamicColor = false, pureBlack = true, accent = AccentColor.GREEN, palette = PaletteStyle.PLAYFUL, corners = Corners.SHARP))
+
+    @Test
+    fun materialYouIsTheDefault() = assertEquals(AppColors.MATERIAL_YOU, ChancesViewModel(compose.activity.application).look.colors)
+
+    @Test
+    fun settingsChangeTheLookAndAreKept() {
+        open()
+        go("Settings")
+        go("Look")
+        compose.onNodeWithText("Dark").performScrollTo().performClick()
+        compose.onNodeWithText("Navy and gold").performScrollTo().performClick()
+        compose.onNodeWithText("Sharp").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(UiPrefs(theme = ThemeMode.DARK, colors = AppColors.NAVY_GOLD, dynamicColor = false, corners = Corners.SHARP), model.look)
+        // As after the app was closed.
+        assertEquals(model.look, ChancesViewModel(compose.activity.application).look)
+    }
+
+    @Test
+    fun navyAndGoldTurnsTheOtherColorsOff() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, colors = AppColors.NAVY_GOLD, dynamicColor = false))
+        go("Settings")
+        go("Look")
+        compose.onNodeWithContentDescription("Teal").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Playful").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Material You").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Teal").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(AccentColor.TEAL, model.look.accent)
+    }
+
+    @Test
+    fun accentsWaitForDynamicColorToGoOff() {
+        open(UiPrefs(theme = ThemeMode.LIGHT))
+        go("Settings")
+        go("Look")
+        compose.onNodeWithContentDescription("Teal").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Dynamic color").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Teal").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(AccentColor.TEAL, model.look.accent)
+    }
+
+    @Test
+    fun theSearchFindsASettingAndChangesIt() {
+        open()
+        go("Settings")
+        go("Search settings")
+        compose.onNode(hasSetTextAction()).performTextInput("reduce mot")
+        compose.onNodeWithText("Reduce motion").performClick()
+        compose.waitForIdle()
+        assertTrue(model.look.reduceMotion)
+        picture("app-light-search")
+    }
+
+    @Test
+    fun aToolWorksWithReduceMotion() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        go("Coin Toss")
+        go("Flip")
+        compose.waitUntil(10_000) { model.history.isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals(1, model.coin.heads + model.coin.tails)
+    }
+
+    @Test
+    fun resetAsksFirstAndKeepsTheHistory() {
+        open()
+        model.record(Tool.Coin, "Heads", "")
+        go("Settings")
+        go("About and reset")
+        go("Reset settings")
+        compose.onNodeWithText("Reset").performClick()
+        compose.waitForIdle()
+        assertEquals(UiPrefs(), model.look)
+        assertEquals(1, model.history.size)
+    }
+
+    @Test
+    fun backGoesThroughSettingsToTheTools() {
+        open()
+        go("Settings")
+        go("Motion")
+        picture("app-light-motion")
+        fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }.also { compose.waitForIdle() }
+        back()
+        compose.onNodeWithText("Search settings").assertIsDisplayed()
+        back()
+        compose.onNodeWithText("Coin Toss").assertIsDisplayed()
+    }
+
+    @Test
+    fun theAboutDialogOpensFromSettings() {
+        open()
+        go("Settings")
+        go("About and reset")
+        go("About Chances")
+        compose.onNodeWithText("Source code").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w841dp-h701dp-xhdpi")
+    fun historyKeepsClearOfAHingeInTheMiddle() {
+        // 841 dp at two pixels each, with a hinge of 20 pixels.
+        val hinge = Rect(831f, 0f, 851f, 1402f)
+        open(fold = Fold(book = true, hinge = hinge))
+        model.record(Tool.Coin, "Heads", "1 in 2")
+        go("History")
+        assertTrue(compose.onNodeWithText("Heads").fetchSemanticsNode().boundsInWindow.left >= hinge.right)
+        picture("app-book-history")
+        go("Settings")
+        go("Look")
+        picture("app-book-look")
+    }
+
+    @Test
+    @Config(qualifiers = "w701dp-h841dp-xhdpi")
+    fun settingsKeepClearOfAHingeAcross() {
+        val hinge = Rect(0f, 831f, 1402f, 851f)
+        open(fold = Fold(tabletop = true, hinge = hinge))
+        go("Settings")
+        go("Look")
+        val rows = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().maxOf { it.boundsInWindow.top }
+        assertTrue("$rows", rows >= hinge.bottom)
+        picture("app-tabletop-look")
+    }
+}

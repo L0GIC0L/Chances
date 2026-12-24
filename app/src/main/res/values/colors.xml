@@ -1,6 +1,6 @@
 <resources>
     <color name="ink">#FF121318</color>
-    <color name="ivory">#FFFBF8F2</color>
+    <color name="paper">#FFFAF8FF</color>
     <color name="gold">#FFD4A84B</color>
     <color name="gold_light">#FFF3DDA0</color>
     <color name="gold_deep">#FF8C6A1E</color>

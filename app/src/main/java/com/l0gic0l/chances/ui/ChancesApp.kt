@@ -1,7 +1,8 @@
 package com.l0gic0l.chances.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -9,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +22,9 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,6 +32,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.l0gic0l.chances.data.ChancesViewModel
 import com.l0gic0l.chances.tools.CardsScreen
 import com.l0gic0l.chances.tools.CoinScreen
@@ -38,23 +45,63 @@ import com.l0gic0l.chances.tools.RpsScreen
 import com.l0gic0l.chances.tools.StrawsScreen
 import com.l0gic0l.chances.tools.Tool
 import com.l0gic0l.chances.tools.WheelScreen
+import com.l0gic0l.chances.ui.adaptive.Fold
+import com.l0gic0l.chances.ui.adaptive.LocalFold
+import com.l0gic0l.chances.ui.adaptive.LocalScreenSettled
+import com.l0gic0l.chances.ui.adaptive.rememberFold
+import com.l0gic0l.chances.ui.expressive.TabPages
+import com.l0gic0l.chances.ui.motion.AnimationSpeed
+import com.l0gic0l.chances.ui.settings.SettingsScreen
+import com.l0gic0l.chances.ui.theme.ChancesTheme
+import com.l0gic0l.chances.ui.theme.LocalDark
 import kotlinx.coroutines.launch
 
 private enum class Section(val label: String, val icon: ImageVector) {
     Play("Play", Icons.Rounded.AutoAwesomeMosaic),
     History("History", Icons.Rounded.History),
+    Settings("Settings", Icons.Rounded.Settings),
+}
+
+/** The whole app in the look chosen in Settings. */
+@Composable
+fun ChancesApp(vm: ChancesViewModel, fold: Fold = rememberFold()) {
+    val prefs = vm.look
+    SideEffect { AnimationSpeed.user = prefs.motionSpeed.factor }
+    ChancesTheme(prefs) {
+        SystemBarIcons()
+        CompositionLocalProvider(LocalFold provides fold) { AppShell(vm) }
+    }
+}
+
+/** Android picks the color of the icons in its bars by its own theme, which is not always the app's. */
+@Composable
+private fun SystemBarIcons() {
+    val view = LocalView.current
+    val dark = LocalDark.current
+    val activity = LocalActivity.current
+    LaunchedEffect(activity, dark) {
+        val window = activity?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+    }
 }
 
 @Composable
-fun ChancesApp(vm: ChancesViewModel) {
+private fun AppShell(vm: ChancesViewModel) {
     var section by rememberSaveable { mutableStateOf(Section.Play) }
+    /** The page of Settings that is open, if any. */
+    var settingsPage by rememberSaveable { mutableStateOf<String?>(null) }
     val holder = rememberSaveableStateHolder()
+    BackHandler(section != Section.Play) { section = Section.Play }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             Section.entries.forEach {
                 item(
                     selected = section == it,
-                    onClick = { section = it },
+                    onClick = {
+                        // Settings, touched again, goes back to its list of pages.
+                        if (section == it) settingsPage = null
+                        section = it
+                    },
                     icon = { Icon(it.icon, null) },
                     label = { Text(it.label) },
                 )
@@ -62,15 +109,15 @@ fun ChancesApp(vm: ChancesViewModel) {
         },
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        AnimatedContent(
-            section,
-            transitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(260), 0.98f)) togetherWith fadeOut(tween(120)) },
-            label = "section",
-        ) { s ->
-            holder.SaveableStateProvider(s.name) {
-                when (s) {
-                    Section.Play -> PlayPane(vm)
-                    Section.History -> HistoryScreen(vm)
+        TabPages(section.ordinal) { at ->
+            val s = Section.entries[at]
+            CompositionLocalProvider(LocalScreenSettled provides !transition.isRunning) {
+                holder.SaveableStateProvider(s.name) {
+                    when (s) {
+                        Section.Play -> PlayPane(vm)
+                        Section.History -> HistoryScreen(vm)
+                        Section.Settings -> SettingsScreen(vm.look, vm::changeLook, settingsPage, { settingsPage = it })
+                    }
                 }
             }
         }
@@ -87,7 +134,6 @@ private fun PlayPane(vm: ChancesViewModel) {
         listPane = {
             AnimatedPane {
                 GalleryScreen(
-                    vm = vm,
                     selected = Tool.byId(navigator.currentDestination?.contentKey),
                     onSelect = { tool ->
                         scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, tool.id) }
@@ -102,9 +148,11 @@ private fun PlayPane(vm: ChancesViewModel) {
                 val onBack: (() -> Unit)? = if (singlePane) {
                     { scope.launch { navigator.navigateBack() } }
                 } else null
+                val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+                val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                 AnimatedContent(
                     tool,
-                    transitionSpec = { (fadeIn(tween(320)) + scaleIn(tween(320), 0.95f)) togetherWith fadeOut(tween(140)) },
+                    transitionSpec = { (fadeIn(effects) + scaleIn(spatial, 0.95f)) togetherWith fadeOut(effects) },
                     label = "tool",
                 ) { t ->
                     if (t == null) WelcomePane() else ToolHost(t, vm, onBack)

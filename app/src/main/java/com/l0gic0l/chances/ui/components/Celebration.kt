@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.graphics.shapes.Morph
+import com.l0gic0l.chances.ui.motion.decorativeMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -60,9 +61,11 @@ class CelebrationState {
     internal var colors: List<Color> = emptyList()
     internal var origin: Offset = Offset(0.5f, 0.5f)
     internal var big = true
+    internal var allowed = true
 
-    /** [origin] is a fraction of the layer size. [big] = full confetti, otherwise only glow and rings. */
+    /** Does nothing with Reduce motion on. [origin] is a fraction of the layer size. [big] = full confetti, otherwise only glow and rings. */
     fun fire(colors: List<Color>, origin: Offset = Offset(0.5f, 0.45f), big: Boolean = true) {
+        if (!allowed) return
         this.colors = colors
         this.origin = origin
         this.big = big
@@ -86,6 +89,7 @@ class CelebrationState {
 @Composable
 fun rememberCelebration(): CelebrationState {
     val state = remember { CelebrationState() }
+    state.allowed = decorativeMotion()
     LaunchedEffect(state.shot) {
         if (state.shot == 0) return@LaunchedEffect
         val start = withFrameNanos { it }

@@ -4,11 +4,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,7 +42,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -78,13 +76,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.l0gic0l.chances.data.ResultInfo
 import com.l0gic0l.chances.tools.Tool
+import com.l0gic0l.chances.tools.accent
+import com.l0gic0l.chances.ui.motion.decorativeMotion
+import com.l0gic0l.chances.ui.motion.pressScale
 import com.l0gic0l.chances.ui.theme.Accent
+import com.l0gic0l.chances.ui.theme.corner
 import com.l0gic0l.chances.ui.theme.isDarkScheme
 import kotlin.math.PI
 import kotlin.math.cos
@@ -204,15 +207,17 @@ fun Stage(
     val base = if (dark) lerp(accent.deep, Color.Black, 0.62f) else lerp(accent.light, Color.White, 0.72f)
     val blobA = if (dark) accent.deep.copy(alpha = 0.85f) else accent.light.copy(alpha = 0.9f)
     val blobB = if (dark) accent.main.copy(alpha = 0.35f) else accent.main.copy(alpha = 0.22f)
-    val transition = rememberInfiniteTransition(label = "aurora")
-    val phase by transition.animateFloat(
-        0f, 2f * PI.toFloat(),
-        infiniteRepeatable(tween(16000, easing = LinearEasing), RepeatMode.Restart),
-        label = "phase",
-    )
+    // With Reduce motion on the aurora stands still.
+    val phase = if (decorativeMotion()) {
+        rememberInfiniteTransition(label = "aurora").animateFloat(
+            0f, 2f * PI.toFloat(),
+            infiniteRepeatable(tween(16000, easing = LinearEasing), RepeatMode.Restart),
+            label = "phase",
+        ).value
+    } else 0f
     Box(
         modifier
-            .clip(RoundedCornerShape(32.dp))
+            .clip(corner(32.dp))
             .background(base),
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -240,13 +245,12 @@ fun ChanceButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, spring(0.45f, 700f), label = "s")
-    val corner by animateFloatAsState(if (pressed) 18f else 40f, spring(0.6f, 500f), label = "c")
+    val rounding by animateDpAsState(if (pressed) 18.dp else 40.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "rounding")
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(64.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier.fillMaxWidth().height(64.dp).pressScale(interaction, 0.95f),
         enabled = enabled,
-        shape = RoundedCornerShape(corner.dp),
+        shape = corner(rounding.coerceAtLeast(0.dp)),
         colors = ButtonDefaults.buttonColors(containerColor = accent.fill(), contentColor = accent.onFill()),
         interactionSource = interaction,
     ) {
@@ -259,9 +263,11 @@ fun ChanceButton(
 /** Animated card for the latest result: springs in from below every time [result] changes. */
 @Composable
 fun ResultCard(result: ResultInfo?, accent: Accent, placeholder: String, modifier: Modifier = Modifier) {
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val scale = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     Surface(
         modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = corner(28.dp),
         color = accent.container(),
         contentColor = accent.onContainer(),
     ) {
@@ -269,8 +275,8 @@ fun ResultCard(result: ResultInfo?, accent: Accent, placeholder: String, modifie
             targetState = result,
             contentKey = { it?.id },
             transitionSpec = {
-                (slideInVertically(spring(0.6f, 380f)) { it / 2 } + fadeIn(tween(220)) +
-                    scaleIn(spring(0.55f, 400f), initialScale = 0.9f)) togetherWith
+                (slideInVertically(spatial) { it / 2 } + fadeIn(tween(220)) +
+                    scaleIn(scale, initialScale = 0.9f)) togetherWith
                     (slideOutVertically(tween(160)) { -it / 3 } + fadeOut(tween(120)))
             },
             label = "result",
@@ -306,7 +312,7 @@ fun ResultCard(result: ResultInfo?, accent: Accent, placeholder: String, modifie
 @Composable
 fun Stepper(label: String, value: Int, range: IntRange, accent: Accent, enabled: Boolean = true, onChange: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        Modifier.fillMaxWidth().clip(corner(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -340,7 +346,7 @@ fun Stepper(label: String, value: Int, range: IntRange, accent: Accent, enabled:
 @Composable
 fun StatPill(label: String, value: String, accent: Accent, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        modifier.clip(corner(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

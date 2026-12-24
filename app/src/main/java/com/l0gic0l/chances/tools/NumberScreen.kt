@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Numbers
@@ -53,6 +52,7 @@ import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ChanceButton
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.ToolScreen
+import com.l0gic0l.chances.ui.theme.corner
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
 import com.l0gic0l.chances.ui.theme.isDarkScheme
@@ -67,6 +67,7 @@ private const val MaxDigits = 9
 @Composable
 fun NumberScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Number
+    val accent = tool.accent
     val m = vm.number
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -112,7 +113,7 @@ fun NumberScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             m.result = ResultInfo("%,d".format(v), "Between %,d and %,d · %s".format(lo, hi, odds(1, pool)))
             vm.record(tool, "%,d".format(v), "Range %,d–%,d".format(lo, hi))
             haptics.success()
-            celebration.fire(tool.accent.festive, Offset(0.5f, 0.5f))
+            celebration.fire(accent.festive, Offset(0.5f, 0.5f))
             busy = false
         }
     }
@@ -130,13 +131,13 @@ fun NumberScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                     for (i in 0 until digits) {
                         // Leading zeros fade back once the reels stop.
                         val dim = !busy && i < digits - leading
-                        Reel(reels[i].value, reelW * 0.92f, reelH, tool.accent.deep, tool.accent.light, dim)
+                        Reel(reels[i].value, reelW * 0.92f, reelH, accent.deep, accent.light, dim)
                     }
                 }
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Set a range and draw")
+            ResultCard(m.result, accent, "Set a range and draw")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     m.min, { m.min = it.filter(Char::isDigit).take(MaxDigits) },
@@ -157,13 +158,13 @@ fun NumberScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 trailingContent = {
                     Switch(
                         m.noRepeats, { m.noRepeats = it; m.used.clear() },
-                        colors = SwitchDefaults.colors(checkedTrackColor = tool.accent.fill(), checkedThumbColor = tool.accent.onFill()),
+                        colors = SwitchDefaults.colors(checkedTrackColor = accent.fill(), checkedThumbColor = accent.onFill()),
                     )
                 },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.clip(RoundedCornerShape(24.dp)),
+                modifier = Modifier.clip(corner(24.dp)),
             )
-            ChanceButton("Draw a number", Icons.Rounded.Numbers, tool.accent, enabled = !busy && valid) { go() }
+            ChanceButton("Draw a number", Icons.Rounded.Numbers, accent, enabled = !busy && valid) { go() }
         },
     )
 }
@@ -176,7 +177,7 @@ private fun Reel(position: Float, w: Dp, h: Dp, deep: Color, light: Color, dim: 
     Box(
         Modifier
             .width(w).height(h)
-            .clip(RoundedCornerShape(w * 0.28f))
+            .clip(corner(w * 0.28f))
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawRect(bg)

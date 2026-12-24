@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -78,10 +77,12 @@ import com.l0gic0l.chances.ui.components.ChanceButton
 import com.l0gic0l.chances.ui.components.Polygons
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.ToolScreen
+import com.l0gic0l.chances.ui.motion.decorativeMotion
+import com.l0gic0l.chances.ui.theme.corner
 import com.l0gic0l.chances.ui.components.pathIn
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
-import com.l0gic0l.chances.ui.theme.JewelPalette
+import com.l0gic0l.chances.ui.theme.LocalJewels
 import com.l0gic0l.chances.ui.theme.isDarkScheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,6 +95,8 @@ private enum class PickerView { Tokens, Winner, Order }
 @Composable
 fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Picker
+    val accent = tool.accent
+    val jewels = LocalJewels.current
     val m = vm.picker
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -126,7 +129,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             vm.record(tool, name, "From $n options")
             haptics.success()
             view = PickerView.Winner
-            celebration.fire(JewelPalette[winner % JewelPalette.size].festive, Offset(0.5f, 0.5f))
+            celebration.fire(jewels.segment(winner).festive, Offset(0.5f, 0.5f))
             spot = -1
             busy = false
         }
@@ -197,8 +200,8 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         itemsIndexed(m.order, key = { _, it -> it + "#" + m.entries.indexOf(it) }) { i, e ->
-                            val acc = JewelPalette[m.entries.indexOf(e).coerceAtLeast(0) % JewelPalette.size]
-                            Surface(Modifier.fillMaxWidth().animateItem(), shape = RoundedCornerShape(20.dp), color = acc.container(), contentColor = acc.onContainer()) {
+                            val acc = jewels.segment(m.entries.indexOf(e).coerceAtLeast(0))
+                            Surface(Modifier.fillMaxWidth().animateItem(), shape = corner(20.dp), color = acc.container(), contentColor = acc.onContainer()) {
                                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${i + 1}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.width(36.dp))
                                     Text(e, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -210,7 +213,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Add your options, then let fate decide")
+            ResultCard(m.result, accent, "Add your options, then let fate decide")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     input, { input = it.take(32) },
@@ -220,11 +223,11 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 )
                 FilledTonalIconButton(
                     onClick = { add() }, modifier = Modifier.size(56.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = tool.accent.container(), contentColor = tool.accent.onContainer()),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = accent.container(), contentColor = accent.onContainer()),
                 ) { Icon(Icons.Rounded.Add, "Add") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChanceButton("Decide", Icons.Rounded.Shuffle, tool.accent, Modifier.weight(1f), enabled = !busy && n >= 2) { decide() }
+                ChanceButton("Decide", Icons.Rounded.Shuffle, accent, Modifier.weight(1f), enabled = !busy && n >= 2) { decide() }
                 OutlinedButton(onClick = { order() }, enabled = !busy && n >= 2, modifier = Modifier.weight(1f).height(64.dp)) {
                     Icon(Icons.AutoMirrored.Rounded.Sort, null); Spacer(Modifier.width(8.dp)); Text("Random order")
                 }
@@ -235,7 +238,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 
 @Composable
 private fun Token(text: String, index: Int, lit: Boolean, faded: Boolean, removable: Boolean, onRemove: () -> Unit) {
-    val acc = JewelPalette[index % JewelPalette.size]
+    val acc = LocalJewels.current.segment(index)
     val dark = isDarkScheme()
     val scale by animateFloatAsState(if (lit) 1.14f else 1f, spring(0.4f, 900f), label = "s")
     val bg by animateColorAsState(
@@ -250,7 +253,7 @@ private fun Token(text: String, index: Int, lit: Boolean, faded: Boolean, remova
     Row(
         Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
-            .clip(RoundedCornerShape(if (lit) 14.dp else 22.dp))
+            .clip(corner(if (lit) 14.dp else 22.dp))
             .background(bg)
             .padding(start = 16.dp, end = if (removable) 6.dp else 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -261,7 +264,7 @@ private fun Token(text: String, index: Int, lit: Boolean, faded: Boolean, remova
             Icon(
                 Icons.Rounded.Close, "Remove $text",
                 tint = fg.copy(alpha = 0.7f),
-                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onRemove).padding(5.dp),
+                modifier = Modifier.size(28.dp).clip(corner(14.dp)).clickable(onClick = onRemove).padding(5.dp),
             )
         }
     }
@@ -269,9 +272,10 @@ private fun Token(text: String, index: Int, lit: Boolean, faded: Boolean, remova
 
 @Composable
 private fun WinnerBadge(text: String, index: Int, onDismiss: () -> Unit) {
-    val acc = JewelPalette[index % JewelPalette.size]
-    val t = rememberInfiniteTransition(label = "badge")
-    val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(20000, easing = LinearEasing)), label = "a")
+    val acc = LocalJewels.current.segment(index)
+    val angle = if (decorativeMotion()) {
+        rememberInfiniteTransition(label = "badge").animateFloat(0f, 360f, infiniteRepeatable(tween(20000, easing = LinearEasing)), label = "a").value
+    } else 0f
     Box(Modifier.size(260.dp).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             rotate(angle) {

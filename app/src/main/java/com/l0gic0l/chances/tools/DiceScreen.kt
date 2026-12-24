@@ -8,14 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +46,7 @@ import com.l0gic0l.chances.ui.components.ToolScreen
 import com.l0gic0l.chances.ui.components.pathIn
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
+import com.l0gic0l.chances.ui.expressive.ConnectedChoice
 import com.l0gic0l.chances.ui.theme.Accent
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -89,6 +84,7 @@ private class RollPlan(val morphs: List<List<Morph>>, val spin: List<Float>, val
 @Composable
 fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Dice
+    val accent = tool.accent
     val m = vm.dice
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -133,7 +129,7 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             else ResultInfo("Total $total", "${final.joinToString(" + ")} · ${odds(ways[total], all)}")
             vm.record(tool, if (n == 1) "${final[0]} on a d$s" else "Total $total (${n}d$s)", final.joinToString(" + "))
             haptics.success()
-            celebration.fire(tool.accent.festive, Offset(0.5f, 0.5f), big = n == 1 || total >= (n * s * 0.8))
+            celebration.fire(accent.festive, Offset(0.5f, 0.5f), big = n == 1 || total >= (n * s * 0.8))
             busy = false
         }
     }
@@ -163,33 +159,25 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         val rowOffset = (cols - inRow) * cellPx / 2f
                         val cx = ox + rowOffset + c * cellPx + cellPx / 2f
                         val cy = oy + r * cellPx + cellPx / 2f
-                        drawDie(i, n, p, plan, cx, cy, dpx, m.values[i], m.sides, tool.accent, tm)
+                        drawDie(i, n, p, plan, cx, cy, dpx, m.values[i], m.sides, accent, tm)
                     }
                 }
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Tap the table, press Roll, or shake your phone")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                DieTypes.forEachIndexed { i, s ->
-                    SegmentedButton(
-                        selected = m.sides == s,
-                        onClick = { if (!busy) { m.sides = s; m.values.replaceAll { v -> v.coerceAtMost(s) } } },
-                        shape = SegmentedButtonDefaults.itemShape(i, DieTypes.size),
-                        icon = {},
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = tool.accent.container(),
-                            activeContentColor = tool.accent.onContainer(),
-                        ),
-                    ) { Text("d$s", style = MaterialTheme.typography.labelLarge) }
-                }
+            ResultCard(m.result, accent, "Tap the table, press Roll, or shake your phone")
+            ConnectedChoice(
+                DieTypes.map { "d$it" }, DieTypes.indexOf(m.sides), perRow = DieTypes.size,
+                checkedColor = accent.fill(), checkedContentColor = accent.onFill(),
+            ) { i ->
+                if (!busy) { m.sides = DieTypes[i]; m.values.replaceAll { v -> v.coerceAtMost(m.sides) } }
             }
-            Stepper("Dice", m.count, 1..6, tool.accent, enabled = !busy) { c ->
+            Stepper("Dice", m.count, 1..6, accent, enabled = !busy) { c ->
                 m.count = c
                 while (m.values.size < c) m.values.add(Random.nextInt(1, m.sides + 1))
                 while (m.values.size > c) m.values.removeAt(m.values.lastIndex)
             }
-            ChanceButton("Roll", Icons.Rounded.Casino, tool.accent, enabled = !busy) { roll() }
+            ChanceButton("Roll", Icons.Rounded.Casino, accent, enabled = !busy) { roll() }
         },
     )
 }

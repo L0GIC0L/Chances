@@ -68,6 +68,7 @@ private val Cream = Color(0xFFFFF6E8)
 @Composable
 fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Straws
+    val accent = tool.accent
     val m = vm.straws
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -103,7 +104,7 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         val player = m.slots[id] + 1
         if (id == m.shortId) {
             haptics.success()
-            celebration.fire(tool.accent.festive, Offset(0.5f, 0.35f))
+            celebration.fire(accent.festive, Offset(0.5f, 0.35f))
             val pulledBefore = m.revealed.size
             m.result = ResultInfo("Straw $player is short!", "Found on pull $pulledBefore of ${m.count} · ${odds(1, m.count.toLong())} per straw")
             vm.record(tool, "Straw $player drew short", "${m.count} straws")
@@ -145,7 +146,7 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                     val length = if (isShort) h * 0.3f else h * 0.58f
                     val top = h * 0.42f - h * 0.4f * pulled
                     Straw(
-                        accent = tool.accent,
+                        accent = accent,
                         short = isShort && pulled > 0.05f,
                         label = if (shuffling) null else "${m.slots[id] + 1}",
                         width = strawW,
@@ -170,8 +171,8 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         .clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp, bottomStart = 24.dp, bottomEnd = 24.dp))
                         .background(
                             Brush.verticalGradient(
-                                if (dark) listOf(tool.accent.deep, lerp(tool.accent.deep, Color.Black, 0.5f))
-                                else listOf(tool.accent.main, tool.accent.deep),
+                                if (dark) listOf(accent.deep, lerp(accent.deep, Color.Black, 0.5f))
+                                else listOf(accent.main, accent.deep),
                             ),
                         ),
                     contentAlignment = Alignment.Center,
@@ -185,19 +186,19 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = tool.accent.light,
+                        color = accent.light,
                     )
                 }
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Everyone pulls a straw — one of them is short")
-            Stepper("Straws", m.count, 2..10, tool.accent, enabled = !shuffling) { c ->
+            ResultCard(m.result, accent, "Everyone pulls a straw — one of them is short")
+            Stepper("Straws", m.count, 2..10, accent, enabled = !shuffling) { c ->
                 m.count = c
                 newRound(c)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChanceButton("Shuffle", Icons.Rounded.Shuffle, tool.accent, Modifier.weight(1f), enabled = !shuffling) { newRound() }
+                ChanceButton("Shuffle", Icons.Rounded.Shuffle, accent, Modifier.weight(1f), enabled = !shuffling) { newRound() }
                 OutlinedButton(
                     onClick = { revealAll() },
                     enabled = !shuffling && !done,

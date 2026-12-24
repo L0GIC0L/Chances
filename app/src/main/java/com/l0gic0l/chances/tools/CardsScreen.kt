@@ -33,7 +33,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -66,6 +66,8 @@ import com.l0gic0l.chances.ui.components.ToolScreen
 import com.l0gic0l.chances.ui.components.pathIn
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
+import com.l0gic0l.chances.ui.theme.Accent
+import com.l0gic0l.chances.ui.theme.LocalJewels
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 
@@ -76,13 +78,12 @@ private fun rankLabel(r: Int) = when (r) { 1 -> "A"; 11 -> "J"; 12 -> "Q"; 13 ->
 private val CardRed = Color(0xFFB0283F)
 private val CardInk = Color(0xFF1E2230)
 private val Ivory = Color(0xFFFDF9F0)
-private val BackA = Color(0xFF7A1C33)
-private val BackB = Color(0xFF4A0F1F)
 private val Gilt = Color(0xFFE2C27A)
 
 @Composable
 fun CardsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Cards
+    val accent = tool.accent
     val m = vm.cards
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -199,15 +200,15 @@ fun CardsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Tap the table to draw a card")
+            ResultCard(m.result, accent, "Tap the table to draw a card")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatPill("In deck", "${m.deck.size}", tool.accent, Modifier.weight(1f))
-                StatPill("Drawn", "${m.drawn.size}", tool.accent, Modifier.weight(1f))
+                StatPill("In deck", "${m.deck.size}", accent, Modifier.weight(1f))
+                StatPill("Drawn", "${m.drawn.size}", accent, Modifier.weight(1f))
                 val reds = m.drawn.count { it.suit == 1 || it.suit == 2 }
-                StatPill("Red / Black", "$reds / ${m.drawn.size - reds}", tool.accent, Modifier.weight(1.3f))
+                StatPill("Red / Black", "$reds / ${m.drawn.size - reds}", accent, Modifier.weight(1.3f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChanceButton("Draw", Icons.Rounded.Style, tool.accent, Modifier.weight(1f), enabled = !busy && m.deck.isNotEmpty()) { draw() }
+                ChanceButton("Draw", Icons.Rounded.Style, accent, Modifier.weight(1f), enabled = !busy && m.deck.isNotEmpty()) { draw() }
                 OutlinedButton(onClick = { shuffle() }, enabled = !busy, modifier = Modifier.weight(1f).height(64.dp)) {
                     Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(8.dp)); Text("New deck")
                 }
@@ -219,12 +220,14 @@ fun CardsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 /** A playing card; the caller shows the back while the card is turned more than 90° in a 3D flip. */
 @Composable
 private fun PlayingCardView(card: PlayingCard?, faceUp: Boolean, tm: TextMeasurer, width: Dp, modifier: Modifier = Modifier) {
+    val accent = Tool.Cards.accent
+    val trim = LocalJewels.current.trim
     Box(modifier.size(width, width * 1.4f)) {
         Canvas(Modifier.fillMaxSize()) {
             drawCardShadow()
         }
         Canvas(Modifier.fillMaxSize()) {
-            if (card != null && faceUp) drawCardFace(card, tm) else drawCardBack()
+            if (card != null && faceUp) drawCardFace(card, tm) else drawCardBack(accent, trim)
         }
     }
 }
@@ -233,23 +236,23 @@ private fun DrawScope.drawCardShadow() {
     drawRoundRect(Color.Black.copy(alpha = 0.18f), Offset(size.width * 0.03f, size.height * 0.03f), size, CornerRadius(size.width * 0.09f))
 }
 
-private fun DrawScope.drawCardBack() {
+private fun DrawScope.drawCardBack(accent: Accent, trim: Accent) {
     val cr = CornerRadius(size.width * 0.09f)
-    drawRoundRect(Brush.linearGradient(listOf(BackA, BackB), Offset.Zero, Offset(size.width, size.height)), cornerRadius = cr)
+    drawRoundRect(Brush.linearGradient(listOf(accent.deep, lerp(accent.deep, Color.Black, 0.35f)), Offset.Zero, Offset(size.width, size.height)), cornerRadius = cr)
     val inset = size.width * 0.08f
-    drawRoundRect(Gilt.copy(alpha = 0.8f), Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2), CornerRadius(size.width * 0.05f), style = Stroke(size.width * 0.012f))
+    drawRoundRect(trim.light.copy(alpha = 0.8f), Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2), CornerRadius(size.width * 0.05f), style = Stroke(size.width * 0.012f))
     clipRect(inset, inset, size.width - inset, size.height - inset) {
         val step = size.width * 0.12f
         var x = -size.height
         while (x < size.width + size.height) {
-            drawLine(Gilt.copy(alpha = 0.22f), Offset(x, 0f), Offset(x + size.height, size.height), size.width * 0.008f)
-            drawLine(Gilt.copy(alpha = 0.22f), Offset(x + size.height, 0f), Offset(x, size.height), size.width * 0.008f)
+            drawLine(trim.light.copy(alpha = 0.22f), Offset(x, 0f), Offset(x + size.height, size.height), size.width * 0.008f)
+            drawLine(trim.light.copy(alpha = 0.22f), Offset(x + size.height, 0f), Offset(x, size.height), size.width * 0.008f)
             x += step
         }
     }
     val es = size.width * 0.42f
     translate(size.width / 2 - es / 2, size.height / 2 - es / 2) {
-        drawPath(Polygons.sunny.pathIn(Size(es, es)), Brush.linearGradient(listOf(Color(0xFFFBEBC0), Color(0xFFB8892E)), Offset.Zero, Offset(es, es)))
+        drawPath(Polygons.sunny.pathIn(Size(es, es)), Brush.linearGradient(listOf(trim.light, trim.main), Offset.Zero, Offset(es, es)))
     }
 }
 

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -52,9 +53,6 @@ import com.l0gic0l.chances.ui.components.ToolScreen
 import com.l0gic0l.chances.ui.components.pathIn
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
-import com.l0gic0l.chances.ui.theme.Amethyst
-import com.l0gic0l.chances.ui.theme.Emerald
-import com.l0gic0l.chances.ui.theme.Gold
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -75,6 +73,7 @@ private val Moods = listOf("Yes", "Unclear", "No")
 @Composable
 fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Oracle
+    val accent = tool.accent
     val m = vm.oracle
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -102,7 +101,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             val q = m.question.trim()
             m.result = ResultInfo(text, (if (q.isNotEmpty()) "“$q” · " else "") + "${Moods[mood]} · ${odds(6, 18)} for this kind of answer")
             vm.record(tool, text, q.ifEmpty { "A silent question" })
-            celebration.fire(listOf(Amethyst.light, Amethyst.main, Gold.light, Emerald.light), Offset(0.5f, 0.5f), big = mood == 0)
+            celebration.fire(accent.festive, Offset(0.5f, 0.5f), big = mood == 0)
             busy = false
         }
     }
@@ -135,11 +134,11 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         )
                         drawCircle(
                             Brush.radialGradient(
-                                listOf(Color(0xFF4A3A78), Color(0xFF1A1230), Color(0xFF07050B)),
+                                listOf(accent.deep, lerp(accent.deep, Color.Black, 0.7f), lerp(accent.deep, Color.Black, 0.92f)),
                                 center = Offset(center.x - r * 0.3f, center.y - r * 0.35f), radius = r * 1.5f,
                             ),
                         )
-                        drawCircle(Amethyst.light.copy(alpha = 0.25f), r * 0.985f, style = Stroke(r * 0.02f))
+                        drawCircle(accent.light.copy(alpha = 0.25f), r * 0.985f, style = Stroke(r * 0.02f))
                         // specular highlight
                         drawOval(
                             Brush.radialGradient(
@@ -151,8 +150,8 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         )
                         // window
                         val wr = r * 0.44f
-                        drawCircle(Color(0xFF050410), wr * 1.08f)
-                        drawCircle(Brush.radialGradient(listOf(Color(0xFF241A5C), Color(0xFF0A0820)), center, wr), wr)
+                        drawCircle(lerp(accent.deep, Color.Black, 0.95f), wr * 1.08f)
+                        drawCircle(Brush.radialGradient(listOf(lerp(accent.deep, Color.Black, 0.45f), lerp(accent.deep, Color.Black, 0.85f)), center, wr), wr)
                         // swirling bubbles while the liquid churns
                         val sw = swirl.value
                         if (sw in 0.01f..0.99f) {
@@ -160,7 +159,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                                 val a = k * 0.9f + sw * 9f
                                 val rr = wr * (0.2f + 0.6f * ((k * 37 % 10) / 10f))
                                 val p = Offset(center.x + kotlin.math.cos(a) * rr, center.y + sin(a) * rr - sw * wr * 0.3f)
-                                drawCircle(Amethyst.light.copy(alpha = 0.35f * sin(sw * PI.toFloat())), wr * (0.03f + 0.03f * (k % 3)), p)
+                                drawCircle(accent.light.copy(alpha = 0.35f * sin(sw * PI.toFloat())), wr * (0.03f + 0.03f * (k % 3)), p)
                             }
                         }
                     }
@@ -180,14 +179,14 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                     ) {
                         Canvas(Modifier.fillMaxSize()) {
                             val path = Polygons.triangle.pathIn(size)
-                            drawPath(path, Brush.verticalGradient(listOf(Color(0xFF6A4BC0), Color(0xFF34207A))))
-                            drawPath(path, Amethyst.light.copy(alpha = 0.6f), style = Stroke(size.width * 0.015f))
+                            drawPath(path, Brush.verticalGradient(listOf(accent.main, accent.deep)))
+                            drawPath(path, accent.light.copy(alpha = 0.6f), style = Stroke(size.width * 0.015f))
                         }
                         if (m.answer >= 0) {
                             Text(
                                 Answers[m.answer].first.uppercase(),
                                 style = TextStyle(
-                                    color = Color(0xFFEDE6FF), fontWeight = FontWeight.Bold,
+                                    color = Color.White, fontWeight = FontWeight.Bold,
                                     fontSize = (tri.value * 0.075f).sp, lineHeight = (tri.value * 0.085f).sp,
                                     letterSpacing = 1.sp, textAlign = TextAlign.Center,
                                 ),
@@ -199,7 +198,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Think of a yes-or-no question, then ask")
+            ResultCard(m.result, accent, "Think of a yes-or-no question, then ask")
             OutlinedTextField(
                 m.question, { m.question = it.take(80) },
                 label = { Text("Your question (optional)") },
@@ -208,7 +207,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { ask() }),
             )
-            ChanceButton("Ask the oracle", Icons.Rounded.AutoAwesome, tool.accent, enabled = !busy) { ask() }
+            ChanceButton("Ask the oracle", Icons.Rounded.AutoAwesome, accent, enabled = !busy) { ask() }
         },
     )
 }

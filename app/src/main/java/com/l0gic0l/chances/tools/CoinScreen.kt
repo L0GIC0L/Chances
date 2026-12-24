@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +68,7 @@ private val GoldEdge = Color(0xFF6E5216)
 @Composable
 fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Coin
+    val accent = tool.accent
     val m = vm.coin
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -96,7 +96,7 @@ fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             startHeads = heads
             halfTurns = 0
             haptics.success()
-            celebration.fire(tool.accent.festive, Offset(0.5f, 0.42f))
+            celebration.fire(accent.festive, Offset(0.5f, 0.42f))
             if (heads) m.heads++ else m.tails++
             val prevStreakHeads = m.result?.headline?.startsWith("Heads")
             m.streak = if (prevStreakHeads == heads) m.streak + 1 else 1
@@ -169,13 +169,13 @@ fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Tap the coin or press Flip")
+            ResultCard(m.result, accent, "Tap the coin or press Flip")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatPill("Heads", "${m.heads}", tool.accent, Modifier.weight(1f))
-                StatPill("Tails", "${m.tails}", tool.accent, Modifier.weight(1f))
-                StatPill("Streak", "${m.streak}", tool.accent, Modifier.weight(1f))
+                StatPill("Heads", "${m.heads}", accent, Modifier.weight(1f))
+                StatPill("Tails", "${m.tails}", accent, Modifier.weight(1f))
+                StatPill("Streak", "${m.streak}", accent, Modifier.weight(1f))
             }
-            ChanceButton("Flip", Icons.Rounded.Toll, tool.accent, enabled = !busy) { flip() }
+            ChanceButton("Flip", Icons.Rounded.Toll, accent, enabled = !busy) { flip() }
         },
     )
 }
