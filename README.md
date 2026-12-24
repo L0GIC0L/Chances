@@ -3,7 +3,7 @@
 A Material You (Material 3 Expressive-style) Android app for leaving things to luck, built for the
 Pixel Fold: outer screen, inner screen and tabletop posture.
 
-**Download:** grab `Chances.apk` from the [latest release](../../releases/latest).
+**Download:** grab `chances-(version).apk` from the [latest release](../../releases/latest).
 
 | | | |
 |---|---|---|
@@ -50,9 +50,13 @@ Requires JDK 21 and the Android SDK with `platforms;android-37.2`.
 ./gradlew testDebugUnitTest        # Robolectric screenshot tests → screenshots/*.png
 ```
 
-GitHub Actions builds the APK on every push (artifact `Chances-apk`) and attaches it to a GitHub
-release when a `v*` tag is pushed.
+GitHub Actions builds the APK on every push (artifact `Chances-apk`). These test builds are signed with
+`signing/chances.keystore`, a key committed on purpose with the public debug passwords so that local and CI builds
+can update each other. Releases have a private key, so a test build has to be uninstalled before a release is installed.
 
-The release APK is signed with `signing/chances.keystore`, a key committed on purpose with the
-public debug passwords so that local and CI builds can update each other. It is fine for sideloading;
-use your own key before publishing to the Play Store.
+### Releasing
+
+Raise `versionCode` and `versionName` in `app/build.gradle.kts` and write what is new to
+`fastlane/metadata/android/en-US/changelogs/(versionCode).txt`. Once that is merged into `main`, the workflow Release
+tests, builds, signs and publishes it. Changes that leave the version alone release nothing. The secret `RELEASE_KEY`
+holds the signing key in Base64. Without it, or with another key than the latest release has, nothing is published.
