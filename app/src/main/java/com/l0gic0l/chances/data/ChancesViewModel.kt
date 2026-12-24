@@ -98,12 +98,15 @@ class PickerModel {
 class ChancesViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("chances", Context.MODE_PRIVATE)
 
-    var dynamicColor by mutableStateOf(prefs.getBoolean("dynamic", false))
+    private val lookStore = LookStore(prefs)
+
+    /** The look and motion chosen in Settings. */
+    var look by mutableStateOf(lookStore.load())
         private set
 
-    fun toggleDynamicColor() {
-        dynamicColor = !dynamicColor
-        prefs.edit().putBoolean("dynamic", dynamicColor).apply()
+    fun changeLook(change: UiPrefs.() -> UiPrefs) {
+        look = look.change()
+        lookStore.save(look)
     }
 
     val history = mutableStateListOf<HistoryEntry>()

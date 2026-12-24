@@ -5,10 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.l0gic0l.chances.data.ChancesViewModel
 import com.l0gic0l.chances.ui.ChancesApp
-import com.l0gic0l.chances.ui.theme.ChancesTheme
+import com.l0gic0l.chances.ui.motion.AnimationSpeed
 
 class MainActivity : ComponentActivity() {
     private val vm: ChancesViewModel by viewModels()
@@ -17,10 +18,14 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            ChancesTheme(dynamicColor = vm.dynamicColor) {
-                ChancesApp(vm)
-            }
-        }
+        AnimationSpeed.refresh(this)
+        // The same recomposer setContent would make, except that animations run at the app's own speed.
+        val recomposer = window.decorView.createLifecycleAwareWindowRecomposer(AnimationSpeed, lifecycle)
+        setContent(parent = recomposer) { ChancesApp(vm) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AnimationSpeed.refresh(this)
     }
 }

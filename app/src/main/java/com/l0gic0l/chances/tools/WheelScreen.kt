@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
@@ -72,7 +71,8 @@ import com.l0gic0l.chances.ui.components.ToolScreen
 import com.l0gic0l.chances.ui.components.pathIn
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
-import com.l0gic0l.chances.ui.theme.JewelPalette
+import com.l0gic0l.chances.ui.theme.Jewels
+import com.l0gic0l.chances.ui.theme.LocalJewels
 import com.l0gic0l.chances.ui.theme.isDarkScheme
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -101,6 +101,8 @@ private fun segmentAt(rotation: Float, n: Int): Int {
 @Composable
 fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Wheel
+    val accent = tool.accent
+    val jewels = LocalJewels.current
     val m = vm.wheel
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -137,7 +139,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         m.result = ResultInfo(name, odds(same, n.toLong()))
         vm.record(tool, name, "$n options")
         haptics.success()
-        celebration.fire(JewelPalette[w % JewelPalette.size].festive, Offset(0.5f, 0.5f))
+        celebration.fire(jewels.segment(w).festive, Offset(0.5f, 0.5f))
         winnerGlow.snapTo(0f)
         spinning = false
         winnerGlow.animateTo(1f, tween(500))
@@ -208,12 +210,12 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         }
                     },
             ) {
-                drawWheel(m.entries, rotation.value, m.winner, winnerGlow.value, kick.value, rimColor, tm, spinning)
+                drawWheel(m.entries, rotation.value, m.winner, winnerGlow.value, kick.value, rimColor, jewels, tm, spinning)
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Fling the wheel or press Spin")
-            ChanceButton("Spin", Icons.Rounded.Refresh, tool.accent, enabled = !spinning && n >= 2) { spin() }
+            ResultCard(m.result, accent, "Fling the wheel or press Spin")
+            ChanceButton("Spin", Icons.Rounded.Refresh, accent, enabled = !spinning && n >= 2) { spin() }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = input,
@@ -229,7 +231,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 FilledTonalIconButton(
                     onClick = { if (input.isNotBlank() && n < 16 && !spinning) { m.entries.add(input.trim()); input = "" } },
                     modifier = Modifier.size(56.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = tool.accent.container(), contentColor = tool.accent.onContainer()),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = accent.container(), contentColor = accent.onContainer()),
                 ) { Icon(Icons.Rounded.Add, "Add") }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,7 +241,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         onClick = {},
                         label = { Text(e, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = {
-                            Canvas(Modifier.size(12.dp)) { drawCircle(JewelPalette[i % JewelPalette.size].main) }
+                            Canvas(Modifier.size(12.dp)) { drawCircle(jewels.segment(i).main) }
                         },
                         trailingIcon = if (n > 2) {
                             {
@@ -266,7 +268,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 
 private fun DrawScope.drawWheel(
     entries: List<String>, rotation: Float, winner: Int?, glow: Float, kick: Float,
-    rim: Color, tm: TextMeasurer, spinning: Boolean,
+    rim: Color, jewels: Jewels, tm: TextMeasurer, spinning: Boolean,
 ) {
     val n = entries.size
     val r = size.minDimension / 2f * 0.9f
@@ -280,7 +282,7 @@ private fun DrawScope.drawWheel(
 
     rotate(rotation, c) {
         for (i in 0 until n) {
-            val acc = JewelPalette[i % JewelPalette.size]
+            val acc = jewels.segment(i)
             val start = -90f + i * sweep
             val dim = winner != null && winner != i
             val base = if (dim) lerp(acc.main, Color.Black, 0.45f * glow) else acc.main
@@ -311,7 +313,7 @@ private fun DrawScope.drawWheel(
         val hs = r * 0.34f
         translate(c.x - hs / 2f, c.y - hs / 2f) {
             val hub = Polygons.sunny.pathIn(Size(hs, hs))
-            drawPath(hub, Brush.linearGradient(listOf(Color(0xFFFBEBC0), Color(0xFFB8892E)), Offset.Zero, Offset(hs, hs)))
+            drawPath(hub, Brush.linearGradient(listOf(jewels.trim.light, lerp(jewels.trim.main, jewels.trim.deep, 0.4f)), Offset.Zero, Offset(hs, hs)))
         }
     }
     drawCircle(rim, r * 0.07f, c)
@@ -344,7 +346,7 @@ private fun DrawScope.drawWheel(
             close()
         }
         drawPath(path, Color.Black.copy(alpha = 0.3f))
-        drawPath(path, Brush.verticalGradient(listOf(Color(0xFFFBEBC0), Color(0xFFD4A84B), Color(0xFF8C6A1E)), c.y - r * 1.2f, tip.y))
+        drawPath(path, Brush.verticalGradient(listOf(jewels.trim.light, jewels.trim.main, jewels.trim.deep), c.y - r * 1.2f, tip.y))
         drawCircle(rim, r * 0.03f, Offset(c.x, c.y - r * 1.11f))
     }
 }

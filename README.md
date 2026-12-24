@@ -31,14 +31,18 @@ behind/around the result, and is saved to **History**.
 
 ## Design
 
-- Material 3 with a custom "ink & champagne" scheme; each tool has its own jewel-tone accent
-  (gold, sapphire, terracotta, emerald, burgundy, teal, amethyst, saffron, plum). On Android 12+ the
-  palette button on the home screen switches the app chrome to your wallpaper colours.
+- Material You colors throughout: from the wallpaper on Android 12 and later, or from eleven accents and any hue of
+  your own. Each tool takes one of the theme's three color families.
+- The "ink & champagne" navy and gold, with a jewel tone for each tool (gold, sapphire, terracotta, emerald, burgundy,
+  teal, amethyst, saffron, plum), is a choice in Settings.
+- Settings, with a search and live previews: light, dark or pure black, four palettes, three levels of contrast, four
+  corner sizes, springs that bounce or glide, their speed, and **Reduce motion**.
 - Shapes come from `androidx.graphics:graphics-shapes` (rounded polygons and morphs), the same
   primitive behind Material 3 Expressive shapes.
 - Adaptive layout: `NavigationSuiteScaffold` (bottom bar folded, rail unfolded) and
   `NavigableListDetailPaneScaffold` (tool list and tool side by side when unfolded).
-- Tabletop posture: when the Fold is half-opened, the animation sits above the hinge and the controls below.
+- Tabletop posture: when the Fold is half-opened, the animation sits above the hinge and the controls below. History and
+  Settings split at the hinge too, also when it is held like a book.
 - No orientation lock, no letterboxing; state lives in a `ViewModel`, so folding/unfolding keeps it.
 
 ## Building

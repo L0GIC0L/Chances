@@ -14,7 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.l0gic0l.chances.data.AppColors
 import com.l0gic0l.chances.data.ChancesViewModel
+import com.l0gic0l.chances.data.ThemeMode
+import com.l0gic0l.chances.data.UiPrefs
 import com.l0gic0l.chances.tools.Tool
 import com.l0gic0l.chances.ui.ChancesApp
 import com.l0gic0l.chances.ui.ToolHost
@@ -39,10 +42,19 @@ abstract class ScreenshotBase {
 
     protected val vm by lazy { ChancesViewModel(ApplicationProvider.getApplicationContext<Application>()) }
 
-    protected fun show(dark: Boolean = true, content: @Composable () -> Unit) {
+    /** The built-in colors, as the wallpaper's are not the same everywhere. */
+    private fun look(dark: Boolean, colors: AppColors) =
+        UiPrefs(theme = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, colors = colors, dynamicColor = false)
+
+    private fun show(content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
-        rule.setContent { ChancesTheme(darkTheme = dark) { Surface { content() } } }
+        rule.setContent(content)
         rule.mainClock.advanceTimeBy(1200)
+    }
+
+    protected fun openApp(dark: Boolean = true, colors: AppColors = AppColors.MATERIAL_YOU) {
+        vm.changeLook { look(dark, colors) }
+        show { ChancesApp(vm) }
     }
 
     protected fun snap(name: String) {
@@ -51,8 +63,8 @@ abstract class ScreenshotBase {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    protected fun tool(t: Tool, prefix: String, dark: Boolean = true, action: String? = null, midMs: Long = 0) {
-        show(dark) { ToolHost(t, vm, onBack = {}) }
+    protected fun tool(t: Tool, prefix: String, dark: Boolean = true, action: String? = null, midMs: Long = 0, colors: AppColors = AppColors.MATERIAL_YOU) {
+        show { ChancesTheme(look(dark, colors)) { Surface { ToolHost(t, vm, onBack = {}) } } }
         snap("$prefix-${t.id}")
         if (action != null) {
             rule.onNode(hasText(action) and hasClickAction()).performClick()
@@ -67,8 +79,13 @@ abstract class ScreenshotBase {
 
 @Config(qualifiers = "w411dp-h914dp-xhdpi")
 class PhoneScreens : ScreenshotBase() {
-    @Test fun gallery() { show { ChancesApp(vm) }; snap("phone-gallery") }
-    @Test fun galleryLight() { show(dark = false) { ChancesApp(vm) }; snap("phone-gallery-light") }
+    @Test fun gallery() { openApp(); snap("phone-gallery") }
+    @Test fun galleryLight() { openApp(dark = false); snap("phone-gallery-light") }
+    @Test fun galleryGold() { openApp(colors = AppColors.NAVY_GOLD); snap("phone-gold-gallery") }
+    @Test fun galleryGoldLight() { openApp(dark = false, colors = AppColors.NAVY_GOLD); snap("phone-gold-gallery-light") }
+    @Test fun wheelGold() = tool(Tool.Wheel, "phone-gold", colors = AppColors.NAVY_GOLD)
+    @Test fun cardsGold() = tool(Tool.Cards, "phone-gold", action = "Draw", midMs = 400, colors = AppColors.NAVY_GOLD)
+    @Test fun oracleGold() = tool(Tool.Oracle, "phone-gold", action = "Ask the oracle", midMs = 1200, colors = AppColors.NAVY_GOLD)
     @Test fun coin() = tool(Tool.Coin, "phone", action = "Flip", midMs = 700)
     @Test fun dice() = tool(Tool.Dice, "phone", action = "Roll", midMs = 600)
     @Test fun straws() = tool(Tool.Straws, "phone", action = "Reveal all", midMs = 400)
@@ -80,15 +97,16 @@ class PhoneScreens : ScreenshotBase() {
     @Test fun picker() = tool(Tool.Picker, "phone", action = "Decide", midMs = 900)
     @Test fun coinLight() = tool(Tool.Coin, "phone-light", dark = false)
     @Test fun wheelLight() = tool(Tool.Wheel, "phone-light", dark = false)
+    @Test fun cardsLight() = tool(Tool.Cards, "phone-light", dark = false, action = "Draw", midMs = 400)
     @Test fun diceLight() = tool(Tool.Dice, "phone-light", dark = false)
 }
 
 /** Pixel Fold inner screen, unfolded. */
 @Config(qualifiers = "w841dp-h701dp-xhdpi")
 class UnfoldedScreens : ScreenshotBase() {
-    @Test fun app() { show { ChancesApp(vm) }; snap("unfolded-app") }
+    @Test fun app() { openApp(); snap("unfolded-app") }
     @Test fun appWithTool() {
-        show { ChancesApp(vm) }
+        openApp()
         rule.onNodeWithText("Wheel").performClick()
         rule.mainClock.advanceTimeBy(1500)
         snap("unfolded-wheel")

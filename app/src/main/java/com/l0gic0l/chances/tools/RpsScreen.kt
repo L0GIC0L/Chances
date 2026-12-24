@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.StatPill
 import com.l0gic0l.chances.ui.components.ToolScreen
+import com.l0gic0l.chances.ui.theme.corner
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
 import kotlinx.coroutines.launch
@@ -62,6 +62,7 @@ private val HandNames = listOf("Rock", "Paper", "Scissors")
 @Composable
 fun RpsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val tool = Tool.Rps
+    val accent = tool.accent
     val m = vm.rps
     val scope = rememberCoroutineScope()
     val celebration = rememberCelebration()
@@ -95,8 +96,8 @@ fun RpsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             val res = when ((pick - other + 3) % 3) { 0 -> 0; 1 -> 1; else -> -1 }
             outcome = res
             when (res) {
-                1 -> { m.you++; haptics.success(); celebration.fire(tool.accent.festive, Offset(0.27f, 0.45f)) }
-                0 -> { m.draws++; celebration.fire(listOf(tool.accent.light, tool.accent.main), Offset(0.5f, 0.45f), big = false) }
+                1 -> { m.you++; haptics.success(); celebration.fire(accent.festive, Offset(0.27f, 0.45f)) }
+                0 -> { m.draws++; celebration.fire(listOf(accent.light, accent.main), Offset(0.5f, 0.45f), big = false) }
                 else -> { m.chance++; haptics.reject() }
             }
             val headline = when (res) { 1 -> "You win!"; 0 -> "Draw"; else -> "Chance wins" }
@@ -120,7 +121,7 @@ fun RpsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 else if (m.yourPick >= 0) "Shoot!" else "Pick your move"
                 Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     AnimatedContent(chant, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.6f)) togetherWith fadeOut() }, label = "chant") {
-                        Text(it, style = MaterialTheme.typography.headlineMedium, color = tool.accent.onSurface())
+                        Text(it, style = MaterialTheme.typography.headlineMedium, color = accent.onSurface())
                     }
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         Player(
@@ -137,15 +138,15 @@ fun RpsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
         },
         controls = {
-            ResultCard(m.result, tool.accent, "Throw rock, paper or scissors")
+            ResultCard(m.result, accent, "Throw rock, paper or scissors")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HandNames.forEachIndexed { i, name ->
                     FilledTonalButton(
                         onClick = { play(i) },
                         enabled = !busy,
                         modifier = Modifier.weight(1f).height(84.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = tool.accent.container(), contentColor = tool.accent.onContainer()),
+                        shape = corner(28.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = accent.container(), contentColor = accent.onContainer()),
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(Hands[i], fontSize = 28.sp)
@@ -155,9 +156,9 @@ fun RpsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatPill("You", "${m.you}", tool.accent, Modifier.weight(1f))
-                StatPill("Draws", "${m.draws}", tool.accent, Modifier.weight(1f))
-                StatPill("Chance", "${m.chance}", tool.accent, Modifier.weight(1f))
+                StatPill("You", "${m.you}", accent, Modifier.weight(1f))
+                StatPill("Draws", "${m.draws}", accent, Modifier.weight(1f))
+                StatPill("Chance", "${m.chance}", accent, Modifier.weight(1f))
             }
         },
     )
@@ -170,7 +171,7 @@ private fun Player(name: String, hand: String, size: Dp, bob: Float, pop: Float,
         Box(
             Modifier
                 .size(size)
-                .clip(RoundedCornerShape(size * 0.36f))
+                .clip(corner(size * 0.36f))
                 .background(if (winner) accent.main.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
