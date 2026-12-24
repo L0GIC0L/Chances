@@ -1,0 +1,1 @@
+The first release: coin toss, dice, straws, wheel, cards, number, oracle, rock paper scissors and decide, each with its odds and a history of results.
