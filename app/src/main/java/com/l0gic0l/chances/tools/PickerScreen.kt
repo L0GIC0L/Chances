@@ -45,7 +45,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +74,7 @@ import com.l0gic0l.chances.data.ResultInfo
 import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ChanceButton
 import com.l0gic0l.chances.ui.components.Polygons
+import com.l0gic0l.chances.ui.components.QuietButton
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.ToolScreen
 import com.l0gic0l.chances.ui.motion.decorativeMotion
@@ -169,7 +169,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         stage = {
             Box(Modifier.fillMaxSize()) {
                 FlowRow(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Modifier.align(Alignment.Center).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -228,9 +228,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChanceButton("Decide", Icons.Rounded.Shuffle, accent, Modifier.weight(1f), enabled = !busy && n >= 2) { decide() }
-                OutlinedButton(onClick = { order() }, enabled = !busy && n >= 2, modifier = Modifier.weight(1f).height(64.dp)) {
-                    Icon(Icons.AutoMirrored.Rounded.Sort, null); Spacer(Modifier.width(8.dp)); Text("Random order")
-                }
+                QuietButton("Random order", Icons.AutoMirrored.Rounded.Sort, Modifier.weight(1f), enabled = !busy && n >= 2) { order() }
             }
         },
     )

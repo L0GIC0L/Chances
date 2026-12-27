@@ -15,6 +15,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -244,19 +248,42 @@ fun ChanceButton(
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val rounding by animateDpAsState(if (pressed) 18.dp else 40.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "rounding")
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(64.dp).pressScale(interaction, 0.95f),
         enabled = enabled,
-        shape = corner(rounding.coerceAtLeast(0.dp)),
+        shape = pressedShape(interaction, 40.dp, 18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = accent.fill(), contentColor = accent.onFill()),
         interactionSource = interaction,
     ) {
         Icon(icon, null, Modifier.size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** The corners of a button of its own shape: they tighten while it is pressed, as those of [ChanceButton] do. */
+@Composable
+fun pressedShape(interaction: InteractionSource, rest: Dp = 28.dp, to: Dp = 16.dp): Shape {
+    val pressed by interaction.collectIsPressedAsState()
+    val rounding by animateDpAsState(if (pressed) to else rest, MaterialTheme.motionScheme.fastSpatialSpec(), label = "rounding")
+    return corner(rounding.coerceAtLeast(0.dp))
+}
+
+/** The second choice beside a [ChanceButton]: as high, with only an outline. */
+@Composable
+fun QuietButton(text: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(64.dp).pressScale(interaction, 0.95f),
+        enabled = enabled,
+        shape = pressedShape(interaction, 40.dp, 18.dp),
+        interactionSource = interaction,
+    ) {
+        Icon(icon, null)
+        Spacer(Modifier.width(8.dp))
+        Text(text)
     }
 }
 

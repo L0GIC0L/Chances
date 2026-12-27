@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -23,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +49,7 @@ import com.l0gic0l.chances.data.ChancesViewModel
 import com.l0gic0l.chances.data.ResultInfo
 import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ChanceButton
+import com.l0gic0l.chances.ui.components.QuietButton
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.Stepper
 import com.l0gic0l.chances.ui.components.ToolScreen
@@ -136,15 +134,17 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 val n = m.slots.size
                 val h = maxHeight
                 val spacing = maxWidth / (n + 1)
-                val strawW = minOf(30.dp, spacing * 0.55f)
-                val coverTop = h * 0.62f
+                val strawW = minOf(36.dp, spacing * 0.6f)
+                val coverTop = h * 0.7f
                 for (id in 0 until n) key(id) {
                     val slot by animateFloatAsState(m.slots[id].toFloat(), spring(0.62f, 260f), label = "slot")
                     val pulled by animateFloatAsState(if (id in m.revealed) 1f else 0f, spring(0.5f, 170f), label = "pull")
                     val wobble = (slot - m.slots[id]).coerceIn(-1f, 1f)
                     val isShort = id == m.shortId
-                    val length = if (isShort) h * 0.3f else h * 0.58f
-                    val top = h * 0.42f - h * 0.4f * pulled
+                    val rest = h * 0.36f
+                    // The short straw still ends well below the edge of the fist, so that nothing gives it away.
+                    val length = if (isShort) coverTop - rest + 8.dp else h * 0.6f
+                    val top = rest - h * 0.33f * pulled
                     Straw(
                         accent = accent,
                         short = isShort && pulled > 0.05f,
@@ -199,15 +199,7 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChanceButton("Shuffle", Icons.Rounded.Shuffle, accent, Modifier.weight(1f), enabled = !shuffling) { newRound() }
-                OutlinedButton(
-                    onClick = { revealAll() },
-                    enabled = !shuffling && !done,
-                    modifier = Modifier.weight(1f).height(64.dp),
-                ) {
-                    Icon(Icons.Rounded.Visibility, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Reveal all")
-                }
+                QuietButton("Reveal all", Icons.Rounded.Visibility, Modifier.weight(1f), enabled = !shuffling && !done) { revealAll() }
             }
         },
     )
@@ -216,7 +208,7 @@ fun StrawsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 @Composable
 private fun Straw(accent: Accent, short: Boolean, label: String?, width: Dp, height: Dp, modifier: Modifier) {
     val glow by animateFloatAsState(if (short) 1f else 0f, label = "glow")
-    Box(modifier.size(width, height + 28.dp)) {
+    Box(modifier.size(width, height + 30.dp)) {
         if (label != null) {
             Text(
                 label,
@@ -225,14 +217,14 @@ private fun Straw(accent: Accent, short: Boolean, label: String?, width: Dp, hei
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
-        Canvas(Modifier.offset(y = 24.dp).size(width, height)) {
+        Canvas(Modifier.offset(y = 28.dp).size(width, height)) {
             val w = size.width
             val rr = RoundRect(0f, 0f, w, size.height, CornerRadius(w / 2f))
             if (glow > 0f) {
                 drawRoundRect(
                     accent.light.copy(alpha = 0.6f * glow),
-                    topLeft = Offset(-w * 0.35f, -w * 0.35f),
-                    size = androidx.compose.ui.geometry.Size(w * 1.7f, size.height + w * 0.7f),
+                    topLeft = Offset(-w * 0.2f, -w * 0.2f),
+                    size = androidx.compose.ui.geometry.Size(w * 1.4f, size.height + w * 0.4f),
                     cornerRadius = CornerRadius(w),
                 )
             }

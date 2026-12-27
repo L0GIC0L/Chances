@@ -143,10 +143,11 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         stage = {
             BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { roll() }) {
                 val n = m.values.size
-                val cols = when (n) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 2; else -> 3 }
+                // The arrangement that leaves the most room for each die: beside each other on a wide table, stacked on a tall one.
+                val cols = (1..n).maxBy { min(maxWidth.value / it, maxHeight.value / ceil(n / it.toFloat())) }
                 val rows = ceil(n / cols.toFloat()).toInt()
                 val cell = min(maxWidth.value / cols, maxHeight.value / rows)
-                val dieSize = (cell * 0.62f).coerceAtMost(170f)
+                val dieSize = (cell * 0.64f).coerceAtMost(190f)
                 val p = progress.value
                 Canvas(Modifier.fillMaxSize()) {
                     val cellPx = min(size.width / cols, size.height / rows)

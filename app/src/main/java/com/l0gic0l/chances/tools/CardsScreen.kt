@@ -1,6 +1,7 @@
 package com.l0gic0l.chances.tools
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -9,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +58,7 @@ import com.l0gic0l.chances.data.ResultInfo
 import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ChanceButton
 import com.l0gic0l.chances.ui.components.Polygons
+import com.l0gic0l.chances.ui.components.QuietButton
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.StatPill
 import com.l0gic0l.chances.ui.components.ToolScreen
@@ -108,7 +107,7 @@ fun CardsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             vm.record(tool, name, "Card ${52 - m.deck.size} of 52")
             haptics.success()
             val festive = if (card.suit == 1 || card.suit == 2) listOf(CardRed, Color(0xFFF4B2C2), Gilt, Ivory) else listOf(CardInk, Gilt, Ivory, Color(0xFF9DB8FF))
-            celebration.fire(festive, Offset(0.6f, 0.42f), big = card.rank == 1 || card.rank >= 11)
+            celebration.fire(festive, Offset(0.7f, 0.42f), big = card.rank == 1 || card.rank >= 11)
             busy = false
         }
     }
@@ -134,11 +133,14 @@ fun CardsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         celebration = celebration,
         stage = {
             BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { draw() }) {
-                val cardW = minOf(maxWidth * 0.34f, maxHeight * 0.52f / 1.4f)
+                val cardW = minOf(maxWidth * 0.38f, maxHeight * 0.56f / 1.4f)
                 val cardH = cardW * 1.4f
-                val deckX = maxWidth * 0.24f - cardW / 2
-                val centerX = maxWidth * 0.64f - cardW / 2
-                val cardY = maxHeight * 0.4f - cardH / 2
+                val apart = minOf(maxWidth * 0.22f, cardW * 0.62f)
+                // A full deck lies in the middle and makes room for the first card.
+                val aside by animateFloatAsState(if (m.drawn.isEmpty()) 0f else 1f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "aside")
+                val deckX = maxWidth / 2 - apart * aside - cardW / 2
+                val centerX = maxWidth / 2 + apart - cardW / 2
+                val cardY = maxHeight * 0.42f - cardH / 2
                 val fanH = maxHeight * 0.17f
                 val fanW = fanH / 1.4f
 
@@ -209,9 +211,7 @@ fun CardsScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChanceButton("Draw", Icons.Rounded.Style, accent, Modifier.weight(1f), enabled = !busy && m.deck.isNotEmpty()) { draw() }
-                OutlinedButton(onClick = { shuffle() }, enabled = !busy, modifier = Modifier.weight(1f).height(64.dp)) {
-                    Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(8.dp)); Text("New deck")
-                }
+                QuietButton("New deck", Icons.Rounded.Shuffle, Modifier.weight(1f), enabled = !busy) { shuffle() }
             }
         },
     )
