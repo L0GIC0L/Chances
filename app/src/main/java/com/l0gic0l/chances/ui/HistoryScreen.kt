@@ -42,6 +42,7 @@ import com.l0gic0l.chances.ui.adaptive.currentFold
 import com.l0gic0l.chances.ui.components.PolygonShape
 import com.l0gic0l.chances.ui.components.Polygons
 import com.l0gic0l.chances.ui.components.ShapeBadge
+import com.l0gic0l.chances.ui.expressive.arriving
 import com.l0gic0l.chances.ui.expressive.stackShape
 
 /** Every result so far, newest first. On a foldable half open the hinge runs between the title and the results. */
@@ -87,7 +88,7 @@ private fun HistoryResults(vm: ChancesViewModel) {
     ) {
         itemsIndexed(vm.history, key = { _, e -> e.id }) { i, e ->
             Surface(
-                Modifier.fillMaxWidth().animateItem(),
+                Modifier.fillMaxWidth().animateItem().arriving(i),
                 shape = stackShape(i, vm.history.size),
                 color = MaterialTheme.colorScheme.surfaceContainer,
             ) {

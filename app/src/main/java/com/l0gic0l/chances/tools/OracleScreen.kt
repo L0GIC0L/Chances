@@ -79,7 +79,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val celebration = rememberCelebration()
     val haptics = rememberHaptics()
     val shake = remember { Animatable(1f) }
-    val reveal = remember { Animatable(if (m.answer >= 0) 1f else 0f) }
+    val reveal = remember { Animatable(1f) }
     val swirl = remember { Animatable(0f) }
     var busy by remember { mutableStateOf(false) }
 
@@ -182,17 +182,15 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                             drawPath(path, Brush.verticalGradient(listOf(accent.main, accent.deep)))
                             drawPath(path, accent.light.copy(alpha = 0.6f), style = Stroke(size.width * 0.015f))
                         }
-                        if (m.answer >= 0) {
-                            Text(
-                                Answers[m.answer].first.uppercase(),
-                                style = TextStyle(
-                                    color = Color.White, fontWeight = FontWeight.Bold,
-                                    fontSize = (tri.value * 0.075f).sp, lineHeight = (tri.value * 0.085f).sp,
-                                    letterSpacing = 1.sp, textAlign = TextAlign.Center,
-                                ),
-                                modifier = Modifier.padding(start = tri * 0.24f, end = tri * 0.24f, top = tri * 0.16f),
-                            )
-                        }
+                        Text(
+                            if (m.answer >= 0) Answers[m.answer].first.uppercase() else "ASK ME",
+                            style = TextStyle(
+                                color = Color.White, fontWeight = FontWeight.Bold,
+                                fontSize = (tri.value * 0.075f).sp, lineHeight = (tri.value * 0.085f).sp,
+                                letterSpacing = 1.sp, textAlign = TextAlign.Center,
+                            ),
+                            modifier = Modifier.padding(start = tri * 0.24f, end = tri * 0.24f, top = tri * 0.16f),
+                        )
                     }
                 }
             }

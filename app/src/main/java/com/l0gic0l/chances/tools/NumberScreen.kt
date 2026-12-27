@@ -124,7 +124,7 @@ fun NumberScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         celebration = celebration,
         stage = {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                val reelW = minOf(maxWidth / (digits + 0.6f), 92.dp)
+                val reelW = minOf(maxWidth / (digits + 0.3f), 120.dp)
                 val reelH = reelW * 1.5f
                 val leading = m.value.toString().length
                 Row(horizontalArrangement = Arrangement.spacedBy(reelW * 0.08f)) {

@@ -1,7 +1,12 @@
 package com.l0gic0l.chances.tools
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -49,6 +54,7 @@ import com.l0gic0l.chances.ui.components.Polygons
 import com.l0gic0l.chances.ui.components.ResultCard
 import com.l0gic0l.chances.ui.components.StatPill
 import com.l0gic0l.chances.ui.components.ToolScreen
+import com.l0gic0l.chances.ui.motion.decorativeMotion
 import com.l0gic0l.chances.ui.components.pathIn
 import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
@@ -80,6 +86,11 @@ fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     var halfTurns by remember { mutableIntStateOf(0) }
     var startHeads by remember { mutableStateOf(m.headsUp) }
     var busy by remember { mutableStateOf(false) }
+
+    // At rest the coin hovers a little above the table.
+    val hover = if (decorativeMotion()) {
+        rememberInfiniteTransition(label = "hover").animateFloat(0f, 1f, infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "hover").value
+    } else 0f
 
     fun flip() {
         if (busy) return
@@ -115,12 +126,12 @@ fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         celebration = celebration,
         stage = {
             BoxWithConstraints(Modifier.clickable(remember { MutableInteractionSource() }, null) { flip() }) {
-                val coinSize = minOf(maxWidth * 0.55f, maxHeight * 0.45f)
+                val coinSize = minOf(maxWidth * 0.62f, maxHeight * 0.48f)
                 val p = progress.value
                 val eased = 1f - (1f - p).pow(2.4f)
                 val angle = halfTurns * 180f * eased
                 val air = 4f * p * (1f - p) // 0 → 1 → 0
-                val lift = maxHeight * 0.3f * air
+                val lift = maxHeight * 0.3f * air + 5.dp * hover * (1f - air)
                 val norm = ((angle % 360f) + 360f) % 360f
                 val backVisible = norm > 90f && norm < 270f
                 val showHeads = if (backVisible) !startHeads else startHeads

@@ -2,6 +2,9 @@ package com.l0gic0l.chances.ui
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -11,6 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -70,10 +76,10 @@ fun Tool.polygon(): RoundedPolygon = when (this) {
 }
 
 @Composable
-fun GalleryScreen(selected: Tool?, onSelect: (Tool) -> Unit) {
+fun GalleryScreen(selected: Tool?, onSelect: (Tool) -> Unit, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(140.dp),
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+        modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -88,17 +94,22 @@ fun GalleryScreen(selected: Tool?, onSelect: (Tool) -> Unit) {
                 )
             }
         }
-        itemsIndexed(Tool.entries, key = { _, t -> t.id }) { index, tool ->
-            ToolTile(tool, index, tool == selected) { onSelect(tool) }
+        // One tool too many for full rows: the first one takes a row to itself, so that none is left alone at the end.
+        itemsIndexed(Tool.entries, key = { _, t -> t.id }, span = { i, _ -> GridItemSpan(if (i == 0 && Tool.entries.size % maxLineSpan == 1) maxLineSpan else 1) }) { index, tool ->
+            BoxWithConstraints { ToolTile(tool, index, tool == selected, wide = maxWidth > 260.dp) { onSelect(tool) } }
         }
     }
 }
 
 @Composable
-private fun ToolTile(tool: Tool, index: Int, selected: Boolean, onClick: () -> Unit) {
+private fun ToolTile(tool: Tool, index: Int, selected: Boolean, wide: Boolean, onClick: () -> Unit) {
     val dark = isDarkScheme()
     val a = tool.accent
     val interaction = remember { MutableInteractionSource() }
+    // The badge turns into a circle, or a circle's nearest thing into a sun, while it is pressed or its tool is open.
+    val pressed by interaction.collectIsPressedAsState()
+    val morph = remember(tool) { Morph(tool.polygon(), if (tool == Tool.Coin) Polygons.sunny else Polygons.circle) }
+    val active by animateFloatAsState(if (pressed || selected) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "badge")
     val angle = if (decorativeMotion()) {
         rememberInfiniteTransition(label = "spin")
             .animateFloat(0f, 360f, infiniteRepeatable(tween(14000 + index * 900, easing = LinearEasing)), label = "a").value
@@ -114,37 +125,52 @@ private fun ToolTile(tool: Tool, index: Int, selected: Boolean, onClick: () -> U
         border = if (selected) BorderStroke(2.5.dp, a.fill()) else null,
         modifier = Modifier.fillMaxWidth().arriving(index).pressScale(interaction, 0.95f),
     ) {
-        Column(
-            Modifier
-                .background(Brush.verticalGradient(listOf(top, bottom)))
-                .padding(16.dp)
-                .height(132.dp),
-        ) {
+        val ground = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(top, bottom))).padding(16.dp)
+        val badge = @Composable {
             Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-                val poly = tool.polygon()
                 Canvas(Modifier.fillMaxSize()) {
                     rotate(angle) {
-                        drawPath(poly.pathIn(size), Brush.linearGradient(listOf(a.light, a.main), Offset.Zero, Offset(size.width, size.height)))
+                        drawPath(morph.pathIn(active, size), Brush.linearGradient(listOf(a.light, a.main), Offset.Zero, Offset(size.width, size.height)))
                     }
                 }
                 Icon(tool.icon, null, tint = a.deep, modifier = Modifier.size(26.dp))
             }
-            Spacer(Modifier.weight(1f))
-            Text(
-                tool.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (dark) Color.White else a.deep,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                tool.tagline,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (dark) a.light else lerp(a.deep, Color.Black, 0.2f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
+        if (wide) {
+            Row(ground, verticalAlignment = Alignment.CenterVertically) {
+                badge()
+                Spacer(Modifier.width(16.dp))
+                TileText(tool)
+            }
+        } else {
+            Column(ground.height(132.dp)) {
+                badge()
+                Spacer(Modifier.weight(1f))
+                TileText(tool)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TileText(tool: Tool) {
+    val dark = isDarkScheme()
+    val a = tool.accent
+    Column {
+        Text(
+            tool.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (dark) Color.White else a.deep,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            tool.tagline,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (dark) a.light else lerp(a.deep, Color.Black, 0.2f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

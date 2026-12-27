@@ -7,12 +7,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -27,10 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -51,6 +55,9 @@ import com.l0gic0l.chances.ui.adaptive.LocalScreenSettled
 import com.l0gic0l.chances.ui.adaptive.rememberFold
 import com.l0gic0l.chances.ui.expressive.TabPages
 import com.l0gic0l.chances.ui.motion.AnimationSpeed
+import com.l0gic0l.chances.ui.motion.notesTouch
+import com.l0gic0l.chances.ui.motion.rememberPaneMotion
+import com.l0gic0l.chances.ui.motion.roundedWhileMoving
 import com.l0gic0l.chances.ui.settings.SettingsScreen
 import com.l0gic0l.chances.ui.theme.ChancesTheme
 import com.l0gic0l.chances.ui.theme.LocalDark
@@ -129,21 +136,31 @@ private fun AppShell(vm: ChancesViewModel) {
 private fun PlayPane(vm: ChancesViewModel) {
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
+    val motion = rememberPaneMotion()
+    // On a folded phone the gallery and the tool take turns; unfolded they lie side by side and only the tool changes.
+    val oneAtATime = navigator.scaffoldDirective.maxHorizontalPartitions == 1
+    val open = Tool.byId(navigator.currentDestination?.contentKey)
+    // Going back, the tool stays drawn until it has shrunk away.
+    var last by remember { mutableStateOf(open) }
+    if (open != null) last = open
     NavigableListDetailPaneScaffold(
         navigator = navigator,
         listPane = {
-            AnimatedPane {
+            val gallery = @Composable { modifier: Modifier ->
                 GalleryScreen(
-                    selected = Tool.byId(navigator.currentDestination?.contentKey),
+                    selected = open,
                     onSelect = { tool ->
                         scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, tool.id) }
                     },
+                    modifier = modifier,
                 )
             }
+            if (oneAtATime) AnimatedPane(enterTransition = motion.listEnter, exitTransition = motion.listExit) { gallery(Modifier.notesTouch(motion)) }
+            else AnimatedPane { gallery(Modifier) }
         },
         detailPane = {
-            AnimatedPane {
-                val tool = Tool.byId(navigator.currentDestination?.contentKey)
+            val detail = @Composable { modifier: Modifier ->
+                val tool = if (oneAtATime) last else open
                 val singlePane = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Hidden
                 val onBack: (() -> Unit)? = if (singlePane) {
                     { scope.launch { navigator.navigateBack() } }
@@ -154,10 +171,14 @@ private fun PlayPane(vm: ChancesViewModel) {
                     tool,
                     transitionSpec = { (fadeIn(effects) + scaleIn(spatial, 0.95f)) togetherWith fadeOut(effects) },
                     label = "tool",
+                    modifier = modifier,
                 ) { t ->
                     if (t == null) WelcomePane() else ToolHost(t, vm, onBack)
                 }
             }
+            if (oneAtATime) AnimatedPane(enterTransition = motion.toolEnter, exitTransition = motion.toolExit) {
+                Surface(Modifier.roundedWhileMoving(this, motion), color = MaterialTheme.colorScheme.surface) { detail(Modifier.fillMaxSize()) }
+            } else AnimatedPane { detail(Modifier) }
         },
     )
 }

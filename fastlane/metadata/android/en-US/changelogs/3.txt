@@ -1,0 +1,1 @@
+Tools now grow out of their tiles and shrink back into them. Dice, cards, straws, hands and the other tools fill the table better, folded and unfolded. The options in Decide gather in the middle, and buttons react to a press.

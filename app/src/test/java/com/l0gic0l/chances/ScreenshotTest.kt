@@ -96,6 +96,23 @@ class PhoneScreens : ScreenshotBase() {
     @Test fun rps() = tool(Tool.Rps, "phone", action = "Paper", midMs = 700)
     @Test fun picker() = tool(Tool.Picker, "phone", action = "Decide", midMs = 900)
     @Test fun coinLight() = tool(Tool.Coin, "phone-light", dark = false)
+    /** A tool growing out of its tile, and shrinking back into it without showing anything else on the way. */
+    @Test fun diceOpensFromItsTile() {
+        openApp()
+        rule.onNodeWithText("Dice").performClick()
+        rule.mainClock.advanceTimeBy(90)
+        snap("phone-opening")
+        rule.mainClock.advanceTimeBy(1500)
+        snap("phone-opened")
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.mainClock.advanceTimeBy(90)
+        rule.onNodeWithText("Take a chance").assertDoesNotExist()
+        snap("phone-closing")
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithText("Roll").assertDoesNotExist()
+        snap("phone-closed")
+    }
+
     @Test fun wheelLight() = tool(Tool.Wheel, "phone-light", dark = false)
     @Test fun cardsLight() = tool(Tool.Cards, "phone-light", dark = false, action = "Draw", midMs = 400)
     @Test fun diceLight() = tool(Tool.Dice, "phone-light", dark = false)
@@ -112,4 +129,7 @@ class UnfoldedScreens : ScreenshotBase() {
         snap("unfolded-wheel")
     }
     @Test fun dice() = tool(Tool.Dice, "unfolded")
+    @Test fun cards() = tool(Tool.Cards, "unfolded", action = "Draw", midMs = 400)
+    @Test fun straws() = tool(Tool.Straws, "unfolded", action = "Reveal all", midMs = 400)
+    @Test fun rps() = tool(Tool.Rps, "unfolded", action = "Paper", midMs = 700)
 }
