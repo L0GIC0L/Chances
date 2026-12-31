@@ -28,4 +28,9 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         AnimationSpeed.refresh(this)
     }
+
+    override fun onStop() {
+        super.onStop()
+        vm.keep()
+    }
 }

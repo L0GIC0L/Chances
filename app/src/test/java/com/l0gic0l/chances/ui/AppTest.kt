@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -148,6 +149,35 @@ class AppTest {
         compose.waitUntil(10_000) { model.history.isNotEmpty() }
         compose.waitForIdle()
         assertEquals(1, model.coin.heads + model.coin.tails)
+    }
+
+    @Test
+    fun aListIsSavedOnTheWheelAndUsedInDecide() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        model.wheel.use(listOf("Ann", "Ben", "Cleo"))
+        go("Wheel")
+        compose.onNodeWithText("Save this one").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Name of the list")).performScrollTo().performTextInput("Friends")
+        compose.onNodeWithContentDescription("Save the list").performClick()
+        compose.waitForIdle()
+        picture("app-light-lists")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        go("Decide")
+        compose.onNodeWithText("Friends").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Ann", "Ben", "Cleo"), model.picker.entries.toList())
+    }
+
+    /** Two options may be called the same. */
+    @Test
+    fun decideOrdersOptionsOfTheSameName() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        model.picker.use(listOf("Yes", "No", "Yes", "No"))
+        go("Decide")
+        compose.onNodeWithText("Random order").performScrollTo().performClick()
+        compose.waitUntil(10_000) { model.history.isNotEmpty() }
+        assertEquals(4, model.picker.order.size)
     }
 
     @Test
