@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.l0gic0l.chances.data.AccentColor
 import com.l0gic0l.chances.data.AppColors
 import com.l0gic0l.chances.data.ChancesViewModel
@@ -157,6 +158,41 @@ class AppTest {
         compose.waitUntil(10_000) { model.history.isNotEmpty() }
         compose.waitForIdle()
         assertEquals(1, model.coin.heads + model.coin.tails)
+    }
+
+    @Test
+    fun aRollIsWrittenSavedAndThrown() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        go("Dice")
+        val field = compose.onNode(hasSetTextAction() and hasText("Your own roll"))
+        field.performScrollTo().performTextReplacement("4d6kh3+d8+")
+        compose.onNodeWithText("Not a roll yet", substring = true).assertExists()
+        assertEquals("an unfinished roll changes nothing", "2d6", "${model.dice.roll}")
+        field.performTextReplacement("4d6kh3 + 1d8 + 2")
+        compose.waitForIdle()
+        assertEquals("4d6kh3+d8+2", "${model.dice.roll}"); assertEquals(5, model.dice.values.size)
+        compose.onNodeWithText("Save this one").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Name of the roll")).performScrollTo().performTextInput("Hero")
+        compose.onNodeWithContentDescription("Save the roll").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Best of two d20").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("2d20kh1", "${model.dice.roll}")
+        compose.onNode(hasSetTextAction() and hasText("2d20kh1")).assertExists()
+        compose.onNodeWithText("Hero").performScrollTo().performClick()
+        compose.onNodeWithText("Roll").performScrollTo().performClick()
+        compose.waitUntil(10_000) { model.history.isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals("Total ${model.dice.roll.total(model.dice.values)} (4d6kh3+d8+2)", model.history[0].result)
+        picture("app-light-roll")
+        compose.onNodeWithText("d20").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("the bonus stays", "5d20+2", "${model.dice.roll}")
+        compose.onNodeWithContentDescription("Delete the roll Hero").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitForIdle()
+        assertTrue(model.rolls.isEmpty())
     }
 
     @Test

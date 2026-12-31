@@ -17,7 +17,7 @@ Pixel Fold: outer screen, inner screen and tabletop posture.
 | Tool | What happens |
 |---|---|
 | **Coin Toss** | A gold coin with a real edge is thrown into the air, spins end over end in 3D, lands with a squash. Tracks heads, tails and streaks. |
-| **Dice** | d4 – d20, 1 – 6 dice. Dice tumble while morphing through expressive shapes, then settle one after another. Shake the phone to roll. Shows the exact odds of the total. |
+| **Dice** | d4 – d20, up to 12 dice. For everything else there is the way players write it: `2d6+d8+3` mixes dice and adds a bonus, `4d6kh3` keeps the best 3 of 4, `2d20kl1` the worst of two. Rolls can be saved under a name. Dice tumble while morphing through expressive shapes, then settle one after another. Shake the phone to roll. Shows the exact odds of the total. |
 | **Draw Straws** | Striped paper straws are shuffled in a fist; each player pulls one. The short one glows. |
 | **Wheel** | Drag or fling it. Every peg ticks the pointer (with haptics) and the rim lights chase while it spins. Up to 24 entries, slices up to five times as big, lists that can be saved, and knock-out. |
 | **Cards** | A burgundy-and-gilt deck. Cards fly off the deck and flip in 3D; earlier draws fan out below. |

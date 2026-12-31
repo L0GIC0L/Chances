@@ -1,0 +1,5 @@
+- Mix dice in one roll and add a bonus: write it as 2d6+d8+3
+- Keep the best or the worst of several dice, such as the better of two d20
+- Save rolls under a name
+- Up to 12 dice at once, with the exact odds of every total
+- Fixed: touching a saved list with a short name could ask to delete it
