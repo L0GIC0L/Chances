@@ -1,0 +1,2 @@
+- Touch and hold the icon to flip a coin, roll the dice, spin the wheel or draw a number at once
+- New tile for Quick Settings: Flip a coin. The coin lands in the tile, without opening the app

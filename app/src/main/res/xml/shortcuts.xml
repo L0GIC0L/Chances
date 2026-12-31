@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="coin"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_coin"
+        android:shortcutShortLabel="@string/shortcut_coin"
+        android:shortcutLongLabel="@string/shortcut_coin_long">
+        <intent
+            android:action="com.l0gic0l.chances.GO"
+            android:targetPackage="com.l0gic0l.chances"
+            android:targetClass="com.l0gic0l.chances.MainActivity">
+            <extra android:name="tool" android:value="coin" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="dice"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_dice"
+        android:shortcutShortLabel="@string/shortcut_dice"
+        android:shortcutLongLabel="@string/shortcut_dice_long">
+        <intent
+            android:action="com.l0gic0l.chances.GO"
+            android:targetPackage="com.l0gic0l.chances"
+            android:targetClass="com.l0gic0l.chances.MainActivity">
+            <extra android:name="tool" android:value="dice" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="wheel"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_wheel"
+        android:shortcutShortLabel="@string/shortcut_wheel"
+        android:shortcutLongLabel="@string/shortcut_wheel_long">
+        <intent
+            android:action="com.l0gic0l.chances.GO"
+            android:targetPackage="com.l0gic0l.chances"
+            android:targetClass="com.l0gic0l.chances.MainActivity">
+            <extra android:name="tool" android:value="wheel" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="number"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_number"
+        android:shortcutShortLabel="@string/shortcut_number"
+        android:shortcutLongLabel="@string/shortcut_number_long">
+        <intent
+            android:action="com.l0gic0l.chances.GO"
+            android:targetPackage="com.l0gic0l.chances"
+            android:targetClass="com.l0gic0l.chances.MainActivity">
+            <extra android:name="tool" android:value="number" />
+        </intent>
+    </shortcut>
+</shortcuts>

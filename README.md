@@ -31,6 +31,9 @@ Every result springs into a card with its probability ("1 in 6 · 16.7%"), fires
 behind/around the result, and is saved to **History**. History, lists and what stands in every tool are kept when the app is closed.
 What comes next is in the [roadmap](ROADMAP.md).
 
+Touch and hold the app's icon to flip, roll, spin or draw a number at once. The Quick Settings tile **Flip a coin** flips
+without opening the app, and those flips are not kept in the history.
+
 ## Design
 
 - Material You colors throughout: from the wallpaper on Android 12 and later, or from eleven accents and any hue of

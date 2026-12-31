@@ -100,6 +100,7 @@ private fun AppShell(vm: ChancesViewModel) {
     var settingsPage by rememberSaveable { mutableStateOf<String?>(null) }
     val holder = rememberSaveableStateHolder()
     BackHandler(section != Section.Play) { section = Section.Play }
+    LaunchedEffect(vm.asked) { if (vm.asked != null) section = Section.Play }
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             Section.entries.forEach {
@@ -144,6 +145,7 @@ private fun PlayPane(vm: ChancesViewModel) {
     // Going back, the tool stays drawn until it has shrunk away.
     var last by remember { mutableStateOf(open) }
     if (open != null) last = open
+    LaunchedEffect(vm.asked) { vm.asked?.let { if (it != open) navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, it.id) } }
     NavigableListDetailPaneScaffold(
         navigator = navigator,
         listPane = {

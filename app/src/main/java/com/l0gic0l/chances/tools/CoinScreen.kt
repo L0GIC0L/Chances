@@ -120,6 +120,8 @@ fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         }
     }
 
+    WhenAsked(vm, tool) { flip() }
+
     ToolScreen(
         tool = tool,
         onBack = onBack,
