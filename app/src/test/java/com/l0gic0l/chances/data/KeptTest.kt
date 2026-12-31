@@ -34,6 +34,7 @@ class KeptTest {
         val deck = vm.cards.deck.toList()
         vm.number.max = "49"; vm.number.noRepeats = true; vm.number.used.addAll(listOf(7L, 13L))
         vm.rps.you = 4
+        vm.teams.use(listOf("Ann", "Ben", "Cleo")); vm.teams.count = 3; vm.teams.dealt.addAll(listOf(2 to 0, 0 to 2, 1 to 1))
         vm.keep()
 
         val back = ChancesViewModel(app)
@@ -50,6 +51,7 @@ class KeptTest {
         assertEquals(deck, back.cards.deck.toList()); assertEquals(listOf(top), back.cards.drawn.toList())
         assertEquals("49", back.number.max); assertEquals(listOf(7L, 13L), back.number.used.toList())
         assertEquals(4, back.rps.you)
+        assertEquals(listOf(listOf("Cleo"), listOf("Ben"), listOf("Ann")), (0..2).map { back.teams.team(it) })
     }
 
     @Test

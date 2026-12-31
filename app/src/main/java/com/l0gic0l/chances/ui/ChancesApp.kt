@@ -45,6 +45,7 @@ import com.l0gic0l.chances.tools.DiceScreen
 import com.l0gic0l.chances.tools.NumberScreen
 import com.l0gic0l.chances.tools.OracleScreen
 import com.l0gic0l.chances.tools.PickerScreen
+import com.l0gic0l.chances.tools.TeamsScreen
 import com.l0gic0l.chances.tools.RpsScreen
 import com.l0gic0l.chances.tools.StrawsScreen
 import com.l0gic0l.chances.tools.Tool
@@ -195,5 +196,6 @@ fun ToolHost(tool: Tool, vm: ChancesViewModel, onBack: (() -> Unit)?) {
         Tool.Oracle -> OracleScreen(vm, onBack)
         Tool.Rps -> RpsScreen(vm, onBack)
         Tool.Picker -> PickerScreen(vm, onBack)
+        Tool.Teams -> TeamsScreen(vm, onBack)
     }
 }

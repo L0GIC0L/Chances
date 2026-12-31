@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -53,6 +55,12 @@ class AppTest {
         model.changeLook { prefs }
         compose.setContent { ChancesApp(model, fold) }
         compose.waitForIdle()
+    }
+
+    /** Opens a tool that may be further down in the gallery. */
+    private fun goTo(tool: String) {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(tool))
+        go(tool)
     }
 
     private fun go(text: String) {
@@ -163,7 +171,7 @@ class AppTest {
         picture("app-light-lists")
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
-        go("Decide")
+        goTo("Decide")
         compose.onNodeWithText("Friends").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf("Ann", "Ben", "Cleo"), model.picker.entries.toList())
@@ -174,7 +182,7 @@ class AppTest {
     fun decideOrdersOptionsOfTheSameName() {
         open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
         model.picker.use(listOf("Yes", "No", "Yes", "No"))
-        go("Decide")
+        goTo("Decide")
         compose.onNodeWithText("Random order").performScrollTo().performClick()
         compose.waitUntil(10_000) { model.history.isNotEmpty() }
         assertEquals(4, model.picker.order.size)

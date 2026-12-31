@@ -54,6 +54,7 @@ val Teal = Accent(Color(0xFF9FDCE8), Color(0xFF2A93A6), Color(0xFF0F5562))
 val Amethyst = Accent(Color(0xFFD3C2FF), Color(0xFF7D5BC9), Color(0xFF3E2A7A))
 val Saffron = Accent(Color(0xFFFFD29C), Color(0xFFD98A2B), Color(0xFF7D4A0C))
 val Plum = Accent(Color(0xFFF2B8E2), Color(0xFFA9558F), Color(0xFF5E2150))
+val Olive = Accent(Color(0xFFDDE8B0), Color(0xFF7C8F3A), Color(0xFF3F4D16))
 
 /**
  * The colors of the tools and of everything drawn in them.
@@ -68,7 +69,7 @@ class Jewels(private val tools: List<Accent>, val segments: List<Accent>, val tr
 
 /** The jewel tones that go with navy and gold, one for each tool. */
 val JewelTones = Jewels(
-    tools = listOf(Gold, Sapphire, Terracotta, Emerald, Burgundy, Teal, Amethyst, Saffron, Plum),
+    tools = listOf(Gold, Sapphire, Terracotta, Emerald, Burgundy, Teal, Amethyst, Saffron, Plum, Olive),
     segments = listOf(Sapphire, Saffron, Emerald, Burgundy, Teal, Gold, Amethyst, Terracotta, Plum),
     trim = Accent(Color(0xFFFBEBC0), Color(0xFFD4A84B), Color(0xFF8C6A1E)),
 )

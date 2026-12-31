@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BackHand
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.DonutLarge
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Style
@@ -30,7 +31,8 @@ enum class Tool(
     Number("number", "Number", "Any range, odometer style", Icons.Rounded.Numbers),
     Oracle("oracle", "Oracle", "Ask a yes-or-no question", Icons.Rounded.AutoAwesome),
     Rps("rps", "Rock Paper Scissors", "You versus pure chance", Icons.Rounded.BackHand),
-    Picker("picker", "Decide", "Let fate pick from your list", Icons.Rounded.Shuffle);
+    Picker("picker", "Decide", "Let fate pick from your list", Icons.Rounded.Shuffle),
+    Teams("teams", "Teams", "Fair sides from a list of names", Icons.Rounded.Groups);
 
     companion object {
         fun byId(id: String?): Tool? = entries.firstOrNull { it.id == id }

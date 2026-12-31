@@ -39,6 +39,7 @@ object Polygons {
     val cookie12 = RoundedPolygon.star(12, innerRadius = 0.86f, rounding = CornerRounding(0.14f, 0.8f)).normalized()
     val sunny = RoundedPolygon.star(8, innerRadius = 0.72f, rounding = CornerRounding(0.12f, 0.6f)).normalized()
     val star5 = RoundedPolygon.star(5, innerRadius = 0.48f, rounding = CornerRounding(0.12f, 0.4f)).normalized()
+    val clover = RoundedPolygon.star(4, innerRadius = 0.6f, rounding = CornerRounding(0.35f, 0.9f)).normalized()
     val flower = RoundedPolygon.star(6, innerRadius = 0.55f, rounding = CornerRounding(0.35f, 0.9f)).normalized()
     val circle = RoundedPolygon.star(16, innerRadius = 0.995f, rounding = CornerRounding(0.5f)).normalized()
 

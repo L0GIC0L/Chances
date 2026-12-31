@@ -88,9 +88,10 @@ fun KnockoutRow(options: Options, accent: Accent, enabled: Boolean) {
 /** Saved lists, which the wheel and Decide share, those to begin with, and saving the one that stands there. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boolean, onUsed: () -> Unit) {
+fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boolean, starters: Boolean = true, onUsed: () -> Unit) {
     var naming by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<SavedList?>(null) }
+    val begin = if (starters) Starters else emptyList()
     fun use(list: SavedList) { options.use(list.options); onUsed() }
 
     Text("Lists", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -113,7 +114,7 @@ fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boole
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val now = options.everybody
-        if ((vm.lists + Starters).none { it.options.sorted() == now.sorted() }) AssistChip(
+        if ((vm.lists + begin).none { it.options.sorted() == now.sorted() }) AssistChip(
             onClick = { naming = !naming }, enabled = enabled,
             label = { Text(if (naming) "Do not save" else "Save this one") },
             leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, null, Modifier.size(18.dp), tint = accent.onSurface()) },
@@ -126,7 +127,7 @@ fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boole
                 trailingIcon = { Icon(Icons.Rounded.Close, "Delete the list ${list.name}", Modifier.size(20.dp).clip(CircleShape).clickable(enabled) { deleting = list }) },
             )
         }
-        Starters.filter { s -> vm.lists.none { it.name.equals(s.name, ignoreCase = true) } }.forEach { list ->
+        begin.filter { s -> vm.lists.none { it.name.equals(s.name, ignoreCase = true) } }.forEach { list ->
             AssistChip(onClick = { use(list) }, enabled = enabled, label = { Text(list.name) })
         }
     }

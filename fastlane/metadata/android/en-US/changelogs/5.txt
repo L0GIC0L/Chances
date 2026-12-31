@@ -1,0 +1,3 @@
+- New: Teams. Deals names into two to six fair teams. Add several names at once with commas, use your saved lists, and share the result
+- The history can be narrowed to one tool. It then shows how often each result came up, against how often it should have
+- Share the history as text
