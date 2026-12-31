@@ -39,6 +39,15 @@ class KeptStore(private val file: SharedPreferences) {
         putString(LISTS, JSONArray(lists.map { JSONObject().put("name", it.name).put("options", JSONArray(it.options)).put("weights", JSONObject(it.weights)) }).toString())
     }
 
+    fun rolls(): List<SavedRoll> = objects(ROLLS).mapNotNull { o ->
+        val name = o.optString("name").ifBlank { return@mapNotNull null }
+        Roll.parse(o.optString("roll"))?.let { SavedRoll(name, it) }
+    }
+
+    fun saveRolls(rolls: List<SavedRoll>) = file.edit {
+        putString(ROLLS, JSONArray(rolls.map { JSONObject().put("name", it.name).put("roll", "${it.roll}") }).toString())
+    }
+
     fun tools(): JSONObject = runCatching { JSONObject(file.getString(TOOLS, null) ?: "{}") }.getOrDefault(JSONObject())
 
     fun saveTools(text: String) = file.edit { putString(TOOLS, text) }
@@ -51,6 +60,7 @@ class KeptStore(private val file: SharedPreferences) {
     companion object {
         private const val HISTORY = "kept_history"
         private const val LISTS = "kept_lists"
+        private const val ROLLS = "kept_rolls"
         private const val TOOLS = "kept_tools"
 
         fun historyText(history: List<HistoryEntry>): String = JSONArray(
@@ -69,7 +79,7 @@ private fun JSONArray?.longs(): List<Long> = if (this == null) emptyList() else 
 /** Everything that stands in the tools, as text. What is only shown for a moment, such as the last result, is not part of it. */
 internal fun ChancesViewModel.toolsText(): String = JSONObject()
     .put("coin", JSONObject().put("heads", coin.heads).put("tails", coin.tails).put("streak", coin.streak).put("up", coin.headsUp))
-    .put("dice", JSONObject().put("sides", dice.sides).put("values", JSONArray(dice.values.toList())))
+    .put("dice", JSONObject().put("roll", "${dice.roll}").put("values", JSONArray(dice.values.toList())))
     .put("straws", JSONObject().put("count", straws.count))
     .put("wheel", options(wheel.entries, wheel.out, wheel.knockout).put("weights", JSONObject(wheel.weights.toMap())))
     .put("picker", options(picker.entries, picker.out, picker.knockout))
@@ -88,10 +98,11 @@ internal fun ChancesViewModel.restoreTools(all: JSONObject) {
         coin.heads = it.optInt("heads"); coin.tails = it.optInt("tails"); coin.streak = it.optInt("streak"); coin.headsUp = it.optBoolean("up", true)
     }
     all.optJSONObject("dice")?.let { o ->
-        val sides = o.optInt("sides")
         val values = o.optJSONArray("values").longs().map { it.toInt() }
-        if (sides in 2..100 && values.size in 1..6 && values.all { it in 1..sides }) {
-            dice.sides = sides; dice.count = values.size
+        // Up to 1.6 all dice had the same number of sides.
+        val roll = Roll.parse(o.optString("roll").ifEmpty { "${values.size}d${o.optInt("sides")}" })
+        if (roll != null && values.size == roll.sides.size && values.zip(roll.sides).all { (v, sides) -> v in 1..sides }) {
+            dice.take(roll)
             dice.values.clear(); dice.values.addAll(values)
         }
     }

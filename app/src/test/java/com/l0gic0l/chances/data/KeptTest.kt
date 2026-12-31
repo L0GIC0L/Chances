@@ -26,7 +26,7 @@ class KeptTest {
         vm.record(Tool.Coin, "Heads", "1 in 2")
         vm.record(Tool.Dice, "Total 9 (2d6)", "4 + 5")
         vm.coin.heads = 3; vm.coin.tails = 1; vm.coin.streak = 2; vm.coin.headsUp = false
-        vm.dice.sides = 20; vm.dice.count = 3; vm.dice.values.clear(); vm.dice.values.addAll(listOf(20, 1, 7))
+        vm.dice.take(Roll.parse("2d20+d8-1")!!); vm.saveRoll("Fireball", Roll(8, 6)); vm.dice.values.clear(); vm.dice.values.addAll(listOf(20, 1, 7))
         vm.straws.deal(7)
         vm.wheel.use(listOf("Ann", "Ben", "Cleo")); vm.wheel.knockout = true; vm.wheel.winner = 1; vm.wheel.nextRound()
         vm.picker.use(listOf("Yes", "No"))
@@ -43,7 +43,7 @@ class KeptTest {
         assertEquals(listOf(3, 1, 2), back.coin.run { listOf(heads, tails, streak) })
         assertEquals(false, back.coin.headsUp)
         assertEquals(listOf(20, 1, 7), back.dice.values.toList())
-        assertEquals(20, back.dice.sides); assertEquals(3, back.dice.count)
+        assertEquals("2d20+d8-1", "${back.dice.roll}"); assertEquals(listOf(SavedRoll("Fireball", Roll(8, 6))), back.rolls.toList())
         assertEquals(7, back.straws.slots.size); assertTrue(back.straws.shortId in 0..6)
         assertEquals(listOf("Ann", "Cleo"), back.wheel.entries.toList())
         assertEquals(listOf("Ben"), back.wheel.out.toList()); assertTrue(back.wheel.knockout)

@@ -32,9 +32,19 @@ class CoinModel {
 }
 
 class DiceModel {
-    var sides by mutableIntStateOf(6)
-    var count by mutableIntStateOf(2)
+    var roll by mutableStateOf(Roll(2, 6))
+        private set
+    /** What lies on the table, in the order of [Roll.sides]. */
     val values = mutableStateListOf(3, 5)
+
+    /** Lays out the dice for [next]. What lies there already stays where it can. */
+    fun take(next: Roll) {
+        if (next == roll) return
+        val lay = next.sides.mapIndexed { i, sides -> values.getOrNull(i)?.coerceAtMost(sides) ?: Random.nextInt(1, sides + 1) }
+        roll = next
+        values.clear(); values.addAll(lay)
+    }
+
     var result by mutableStateOf<ResultInfo?>(null)
 }
 
@@ -248,6 +258,22 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
         kept.saveLists(lists)
     }
 
+    /** Rolls the user has saved, in the order of their names. */
+    val rolls = mutableStateListOf<SavedRoll>()
+
+    /** Saves [roll] as [name], in place of one that has the name already. */
+    fun saveRoll(name: String, roll: Roll) {
+        rolls.removeAll { it.name.equals(name, ignoreCase = true) }
+        rolls.add(SavedRoll(name, roll))
+        rolls.sortBy { it.name.lowercase() }
+        kept.saveRolls(rolls)
+    }
+
+    fun deleteRoll(roll: SavedRoll) {
+        rolls.remove(roll)
+        kept.saveRolls(rolls)
+    }
+
     val coin = CoinModel()
     val dice = DiceModel()
     val straws = StrawsModel()
@@ -262,6 +288,7 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
     init {
         kept.history().take(MOST_HISTORY).forEach { history.add(it.copy(id = nextId++)) }
         lists.addAll(kept.lists())
+        rolls.addAll(kept.rolls())
         restoreTools(kept.tools())
         // Whatever changes is on the disk a moment later. A wheel that spins or a name that is typed is not written at every step.
         viewModelScope.launch { snapshotFlow { KeptStore.historyText(history) }.drop(1).collectLatest { delay(SETTLED); kept.saveHistory(it) } }

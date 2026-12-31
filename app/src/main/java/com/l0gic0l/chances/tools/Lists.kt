@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,6 +29,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,9 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.l0gic0l.chances.data.ChancesViewModel
 import com.l0gic0l.chances.data.Options
@@ -120,12 +125,7 @@ fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boole
             leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, null, Modifier.size(18.dp), tint = accent.onSurface()) },
         )
         vm.lists.forEach { list ->
-            InputChip(
-                selected = false, enabled = enabled,
-                onClick = { use(list) },
-                label = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                trailingIcon = { Icon(Icons.Rounded.Close, "Delete the list ${list.name}", Modifier.size(20.dp).clip(CircleShape).clickable(enabled) { deleting = list }) },
-            )
+            SavedChip(list.name, "Delete the list ${list.name}", enabled, onDelete = { deleting = list }) { use(list) }
         }
         begin.filter { s -> vm.lists.none { it.name.equals(s.name, ignoreCase = true) } }.forEach { list ->
             AssistChip(onClick = { use(list) }, enabled = enabled, label = { Text(list.name) })
@@ -141,4 +141,20 @@ fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boole
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
         )
     }
+}
+
+/** Something under a [name], to use with a touch, or to delete with a touch on its cross. */
+@Composable
+internal fun SavedChip(name: String, delete: String, enabled: Boolean, selected: Boolean = false, onDelete: () -> Unit, onUse: () -> Unit) {
+    val touch = LocalViewConfiguration.current
+    InputChip(
+        selected = selected, enabled = enabled, onClick = onUse,
+        label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = {
+            // Android makes small things easier to hit by reaching beyond them, and the cross would then take the touches on a short name.
+            CompositionLocalProvider(LocalViewConfiguration provides remember(touch) { object : ViewConfiguration by touch { override val minimumTouchTargetSize = DpSize.Zero } }) {
+                Icon(Icons.Rounded.Close, delete, Modifier.clip(CircleShape).clickable(enabled, onClick = onDelete).size(32.dp).padding(7.dp))
+            }
+        },
+    )
 }

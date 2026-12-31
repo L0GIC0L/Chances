@@ -18,9 +18,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -35,8 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.l0gic0l.chances.data.ChancesViewModel
+import com.l0gic0l.chances.data.MOST_BONUS
+import com.l0gic0l.chances.data.MOST_DICE
 import com.l0gic0l.chances.data.ResultInfo
-import com.l0gic0l.chances.data.odds
+import com.l0gic0l.chances.data.Roll
 import com.l0gic0l.chances.ui.components.ChanceButton
 import com.l0gic0l.chances.ui.components.Polygons
 import com.l0gic0l.chances.ui.components.ResultCard
@@ -48,7 +52,9 @@ import com.l0gic0l.chances.ui.components.rememberCelebration
 import com.l0gic0l.chances.ui.components.rememberHaptics
 import com.l0gic0l.chances.ui.expressive.ConnectedChoice
 import com.l0gic0l.chances.ui.theme.Accent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -66,17 +72,6 @@ private fun dieShape(sides: Int): RoundedPolygon = when (sides) {
     10 -> Polygons.pentagonDown
     12 -> Polygons.pentagon
     else -> Polygons.hexagon
-}
-
-/** Number of ways to make each total with [n] dice of [s] sides. */
-private fun sumWays(n: Int, s: Int): LongArray {
-    var ways = LongArray(1) { 1 }
-    repeat(n) {
-        val next = LongArray(ways.size + s)
-        for (i in ways.indices) for (f in 1..s) next[i + f] += ways[i]
-        ways = next
-    }
-    return ways
 }
 
 private class RollPlan(val morphs: List<List<Morph>>, val spin: List<Float>, val phase: List<Float>)
@@ -97,11 +92,13 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     fun roll() {
         if (busy) return
         busy = true
-        val n = m.count; val s = m.sides
-        val final = List(n) { Random.nextInt(1, s + 1) }
-        val target = dieShape(s)
+        val roll = m.roll
+        val sides = roll.sides
+        val n = sides.size
+        val final = sides.map { Random.nextInt(1, it + 1) }
         plan = RollPlan(
-            morphs = List(n) {
+            morphs = sides.map {
+                val target = dieShape(it)
                 val seq = listOf(target) + List(3) { Polygons.chaos.random() } + target
                 seq.zipWithNext { a, b -> Morph(a, b) }
             },
@@ -122,14 +119,14 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 }
             }
             progress.animateTo(1f, tween(1500 + n * 90, easing = LinearEasing))
-            val total = final.sum()
-            val ways = sumWays(n, s)
-            val all = s.toDouble().pow(n).toLong()
-            m.result = if (n == 1) ResultInfo("Rolled ${final[0]}", "d$s · ${odds(1, s.toLong())}")
-            else ResultInfo("Total $total", "${final.joinToString(" + ")} · ${odds(ways[total], all)}")
-            vm.record(tool, if (n == 1) "${final[0]} on a d$s" else "Total $total (${n}d$s)", final.joinToString(" + "))
+            val total = roll.total(final)
+            val odds = withContext(Dispatchers.Default) { roll.oddsOf(total) }
+            val sum = sumText(roll, final)
+            val bare = n == 1 && roll.bonus == 0
+            m.result = if (bare) ResultInfo("Rolled $total", "$roll · $odds") else ResultInfo("Total $total", "$sum · $odds")
+            vm.record(tool, if (bare) "$total on a $roll" else "Total $total ($roll)", sum)
             haptics.success()
-            celebration.fire(accent.festive, Offset(0.5f, 0.5f), big = n == 1 || total >= (n * s * 0.8))
+            celebration.fire(accent.festive, Offset(0.5f, 0.5f), big = bare || total >= roll.most * 0.8)
             busy = false
         }
     }
@@ -149,6 +146,8 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 val cols = (1..n).maxBy { min(maxWidth.value / it, maxHeight.value / ceil(n / it.toFloat())) }
                 val rows = ceil(n / cols.toFloat()).toInt()
                 val cell = min(maxWidth.value / cols, maxHeight.value / rows)
+                val out = m.roll.dropped(m.values)
+                val sides = m.roll.sides
                 val dieSize = (cell * 0.64f).coerceAtMost(190f)
                 val p = progress.value
                 Canvas(Modifier.fillMaxSize()) {
@@ -162,7 +161,7 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         val rowOffset = (cols - inRow) * cellPx / 2f
                         val cx = ox + rowOffset + c * cellPx + cellPx / 2f
                         val cy = oy + r * cellPx + cellPx / 2f
-                        drawDie(i, n, p, plan, cx, cy, dpx, m.values[i], m.sides, accent, tm)
+                        drawDie(i, n, p, plan, cx, cy, dpx, m.values[i], sides[i], i in out, accent, tm)
                     }
                 }
             }
@@ -170,26 +169,31 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         controls = {
             ResultCard(m.result, accent, "Tap the table, press Roll, or shake your phone")
             ConnectedChoice(
-                DieTypes.map { "d$it" }, DieTypes.indexOf(m.sides), perRow = DieTypes.size,
+                DieTypes.map { "d$it" }, if (m.roll.simple) DieTypes.indexOf(m.roll.dice[0].sides) else -1, perRow = DieTypes.size,
                 checkedColor = accent.fill(), checkedContentColor = accent.onFill(),
             ) { i ->
-                if (!busy) { m.sides = DieTypes[i]; m.values.replaceAll { v -> v.coerceAtMost(m.sides) } }
+                if (!busy) m.take(Roll(m.roll.sides.size, DieTypes[i]).copy(bonus = m.roll.bonus))
             }
-            Stepper("Dice", m.count, 1..6, accent, enabled = !busy) { c ->
-                m.count = c
-                while (m.values.size < c) m.values.add(Random.nextInt(1, m.sides + 1))
-                while (m.values.size > c) m.values.removeAt(m.values.lastIndex)
-            }
+            if (m.roll.simple) Stepper("Dice", m.roll.dice[0].count, 1..MOST_DICE, accent, enabled = !busy) { m.take(Roll(it, m.roll.dice[0].sides).copy(bonus = m.roll.bonus)) }
+            Stepper("Bonus", m.roll.bonus, -MOST_BONUS..MOST_BONUS, accent, enabled = !busy) { m.take(m.roll.copy(bonus = it)) }
             ChanceButton("Roll", Icons.Rounded.Casino, accent, enabled = !busy) { roll() }
+            Rolls(vm, accent, enabled = !busy) { roll() }
         },
     )
+}
+
+/** "6 + 5 + 3 + 2, without 1": what counted, the bonus, and what did not. */
+internal fun sumText(roll: Roll, values: List<Int>): String {
+    val out = roll.dropped(values)
+    val sum = values.filterIndexed { i, _ -> i !in out }.joinToString(" + ") + if (roll.bonus > 0) " + ${roll.bonus}" else if (roll.bonus < 0) " \u2212 ${-roll.bonus}" else ""
+    return if (out.isEmpty()) sum else "$sum, without ${out.sorted().joinToString(" and ") { "${values[it]}" }}"
 }
 
 private fun smooth(x: Float) = x * x * (3 - 2 * x)
 
 private fun DrawScope.drawDie(
     i: Int, n: Int, p: Float, plan: RollPlan?, cx: Float, cy: Float, dpx: Float,
-    value: Int, sides: Int, accent: Accent, tm: TextMeasurer,
+    value: Int, sides: Int, out: Boolean, accent: Accent, tm: TextMeasurer,
 ) {
     // Each die settles a little after the previous one.
     val settle = (0.72f + 0.28f * (if (n == 1) 1f else i / (n - 1f))).coerceAtMost(1f)
@@ -207,6 +211,10 @@ private fun DrawScope.drawDie(
 
     val shownValue = if (rolling) ((i * 7 + (q * 16).toInt() * 13 + phase.toInt()) % sides) + 1 else value
     val s = dpx * scale
+
+    // A die that does not count steps back once it lies there.
+    val there = if (out && !rolling) 1f - 0.65f * post else 1f
+    if (there < 1f) drawContext.canvas.saveLayer(Rect(cx - dpx, cy - dpx, cx + dpx, cy + dpx), Paint().apply { alpha = there })
 
     // shadow
     val lift = -jy / dpx
@@ -232,13 +240,14 @@ private fun DrawScope.drawDie(
             else {
                 val layout = tm.measure(
                     "$shownValue",
-                    TextStyle(fontSize = (s * if (shownValue >= 10) 0.32f else 0.4f).toSp(), fontWeight = FontWeight.Black, color = accent.deep),
+                    TextStyle(fontSize = (s * if (shownValue >= 100) 0.25f else if (shownValue >= 10) 0.32f else 0.4f).toSp(), fontWeight = FontWeight.Black, color = accent.deep),
                 )
                 val yOff = when (sides) { 4 -> s * 0.1f; 10 -> -s * 0.06f; 12 -> s * 0.04f; else -> 0f }
                 drawText(layout, topLeft = Offset((s - layout.size.width) / 2f, (s - layout.size.height) / 2f + yOff))
             }
         }
     }
+    if (there < 1f) drawContext.canvas.restore()
 }
 
 private fun DrawScope.drawPips(v: Int, s: Float, color: Color) {

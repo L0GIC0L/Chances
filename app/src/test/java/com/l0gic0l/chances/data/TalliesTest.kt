@@ -24,11 +24,15 @@ class TalliesTest {
         assertEquals(2, groups[0].rows[5].count); assertEquals(6 / 36.0, groups[0].rows[5].share!!, 1e-9)
         assertEquals("only what came up of a hundred", listOf("77"), groups[2].rows.map { it.label })
         assertEquals(0.01, groups[2].rows[0].share!!, 1e-9)
+        val best = tallies(all(Tool.Dice, "Total 20 (2d20kh1)", "Total -1 (d4-2)", "Total 9 (2d6")).associateBy { it.title }
+        assertEquals(setOf("2d20kh1", "d4-2"), best.keys)
+        assertEquals(39 / 400.0, best.getValue("2d20kh1").rows.last().share!!, 1e-9)
+        assertEquals(listOf("-1", "0", "1", "2"), best.getValue("d4-2").rows.map { it.label })
     }
 
     @Test
     fun totalsAddUp() {
-        for ((n, s) in listOf(1 to 2, 3 to 6, 6 to 100)) assertEquals(1.0, totals(n, s).values.sum(), 1e-9)
+        for (text in listOf("d2", "3d6", "6d100", "12d100kl5", "2d20kh1+3d4-2")) assertEquals(text, 1.0, Roll.parse(text)!!.shares().values.sum(), 1e-9)
     }
 
     @Test
