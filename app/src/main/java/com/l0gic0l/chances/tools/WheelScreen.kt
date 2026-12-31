@@ -79,15 +79,19 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** Where each segment begins on the wheel, in degrees, and 360 at the end. */
+internal fun bounds(weights: List<Int>): List<Float> {
+    val all = weights.sum().toFloat()
+    return weights.runningFold(0) { sum, w -> sum + w }.map { it * 360f / all }
+}
+
 /** Index of the segment under the top pointer for a given wheel rotation (degrees, clockwise). */
-private fun segmentAt(rotation: Float, n: Int): Int {
-    val sweep = 360f / n
+internal fun segmentAt(rotation: Float, bounds: List<Float>): Int {
     val a = ((-rotation % 360f) + 360f) % 360f
-    return floor(a / sweep).toInt().coerceIn(0, n - 1)
+    return bounds.indexOfLast { it <= a }.coerceIn(0, bounds.size - 2)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,12 +111,13 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     var spinning by remember { mutableStateOf(false) }
     var input by rememberSaveable { mutableStateOf("") }
     val n = m.entries.size
+    val edges = bounds(m.entries.map(m::weight))
 
     // Ticks: each time a segment boundary passes the pointer.
-    LaunchedEffect(n) {
-        var last = segmentAt(rotation.value, n)
+    LaunchedEffect(edges) {
+        var last = segmentAt(rotation.value, edges)
         snapshotFlow { rotation.value }.collect { r ->
-            val seg = segmentAt(r, n)
+            val seg = segmentAt(r, edges)
             if (seg != last) {
                 last = seg
                 if (spinning) {
@@ -125,13 +130,13 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 
     suspend fun finish() {
         m.rotation = rotation.value
-        val w = segmentAt(rotation.value, m.entries.size)
+        val w = segmentAt(rotation.value, bounds(m.entries.map(m::weight)))
         m.winner = w
         val name = m.entries[w]
         // Counted here, as somebody may have gone out since the wheel began to turn.
         val all = m.entries.size
-        val same = m.entries.count { it == name }.toLong()
-        m.result = ResultInfo(name, odds(same, all.toLong()) + if (m.knockout) " · out next" else "")
+        val same = m.entries.filter { it == name }.sumOf { m.weight(it) }.toLong()
+        m.result = ResultInfo(name, odds(same, m.entries.sumOf { m.weight(it) }.toLong()) + if (m.knockout) " · out next" else "")
         vm.record(tool, name, "$all options")
         haptics.success()
         celebration.fire(jewels.segment(w).festive, Offset(0.5f, 0.5f))
@@ -207,7 +212,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                         }
                     },
             ) {
-                drawWheel(m.entries, rotation.value, m.winner, winnerGlow.value, kick.value, rimColor, jewels, tm, spinning)
+                drawWheel(m.entries, edges, rotation.value, m.winner, winnerGlow.value, kick.value, rimColor, jewels, tm, spinning)
             }
         },
         controls = {
@@ -231,12 +236,13 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = accent.container(), contentColor = accent.onContainer()),
                 ) { Icon(Icons.Rounded.Add, "Add") }
             }
+            Text("Touch an option to make its slice bigger", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 m.entries.forEachIndexed { i, e ->
                     InputChip(
                         selected = m.winner == i,
-                        onClick = {},
-                        label = { Text(e, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        onClick = { if (!spinning) m.grow(e) },
+                        label = { Text(if (m.weight(e) > 1) "$e ×${m.weight(e)}" else e, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = {
                             Canvas(Modifier.size(12.dp)) { drawCircle(jewels.segment(i).main) }
                         },
@@ -245,7 +251,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                                 Icon(
                                     Icons.Rounded.Close, "Remove $e",
                                     Modifier.size(20.dp).clip(CircleShape).clickable {
-                                        if (!spinning) { m.entries.removeAt(i); m.winner = null }
+                                        if (!spinning) m.remove(i)
                                     },
                                 )
                             }
@@ -260,13 +266,15 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 }
 
 private fun DrawScope.drawWheel(
-    entries: List<String>, rotation: Float, winner: Int?, glow: Float, kick: Float,
+    entries: List<String>, bounds: List<Float>, rotation: Float, winner: Int?, glow: Float, kick: Float,
     rim: Color, jewels: Jewels, tm: TextMeasurer, spinning: Boolean,
 ) {
     val n = entries.size
     val r = size.minDimension / 2f * 0.9f
     val c = center
-    val sweep = 360f / n
+    fun sweep(i: Int) = bounds[i + 1] - bounds[i]
+    // As many as there would be if all were as slim as the slimmest, which its name has to fit.
+    val slim = 360f / (0 until n).minOf(::sweep)
 
     // Drop shadow
     drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent), c + Offset(0f, r * 0.06f), r * 1.12f), r * 1.12f, c + Offset(0f, r * 0.06f))
@@ -276,12 +284,12 @@ private fun DrawScope.drawWheel(
     rotate(rotation, c) {
         for (i in 0 until n) {
             val acc = jewels.segment(i)
-            val start = -90f + i * sweep
+            val start = -90f + bounds[i]
             val dim = winner != null && winner != i
             val base = if (dim) lerp(acc.main, Color.Black, 0.45f * glow) else acc.main
             drawArc(
                 Brush.radialGradient(listOf(lerp(base, Color.White, 0.18f), base, lerp(base, Color.Black, 0.18f)), c, r),
-                start, sweep, true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2),
+                start, sweep(i), true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2),
             )
             // separator
             val a = start * PI.toFloat() / 180f
@@ -289,10 +297,10 @@ private fun DrawScope.drawWheel(
         }
         // Labels, written along the radius
         for (i in 0 until n) {
-            val mid = -90f + (i + 0.5f) * sweep
+            val mid = -90f + (bounds[i] + bounds[i + 1]) / 2f
             rotate(mid, c) {
                 val maxW = (r * 0.62f).toInt()
-                val fs = (r * (if (n > 18) 0.06f else if (n > 10) 0.075f else 0.09f)).toSp()
+                val fs = (r * (if (slim > 32f) 0.045f else if (slim > 18.5f) 0.06f else if (slim > 10.5f) 0.075f else 0.09f)).toSp()
                 val layout = tm.measure(
                     entries[i],
                     TextStyle(fontSize = fs, fontWeight = FontWeight.Bold, color = Color.White),
@@ -323,7 +331,7 @@ private fun DrawScope.drawWheel(
     if (winner != null && glow > 0f) {
         rotate(rotation, c) {
             drawArc(
-                Color.White.copy(alpha = 0.9f * glow), -90f + winner * sweep, sweep, true,
+                Color.White.copy(alpha = 0.9f * glow), -90f + bounds[winner], sweep(winner), true,
                 Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(r * 0.03f),
             )
         }

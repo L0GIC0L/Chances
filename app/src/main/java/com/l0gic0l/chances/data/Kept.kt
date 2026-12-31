@@ -7,10 +7,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** A list of options under a name, for the wheel and Decide alike. */
-data class SavedList(val name: String, val options: List<String>)
+data class SavedList(val name: String, val options: List<String>, val weights: Map<String, Int> = emptyMap())
 
 /** As many options as the wheel can show and still be read. */
 const val MOST_OPTIONS = 24
+
+/** How many times as big as the others a slice can be. */
+const val MOST_WEIGHT = 5
 
 /** How many results the history holds. */
 const val MOST_HISTORY = 500
@@ -27,10 +30,13 @@ class KeptStore(private val file: SharedPreferences) {
 
     fun saveHistory(text: String) = file.edit { putString(HISTORY, text) }
 
-    fun lists(): List<SavedList> = objects(LISTS).map { SavedList(it.optString("name"), it.optJSONArray("options").strings()) }.filter { it.name.isNotBlank() && it.options.size >= 2 }
+    fun lists(): List<SavedList> = objects(LISTS).map { o ->
+        val options = o.optJSONArray("options").strings()
+        SavedList(o.optString("name"), options, o.optJSONObject("weights").weights(options))
+    }.filter { it.name.isNotBlank() && it.options.size >= 2 }
 
     fun saveLists(lists: List<SavedList>) = file.edit {
-        putString(LISTS, JSONArray(lists.map { JSONObject().put("name", it.name).put("options", JSONArray(it.options)) }).toString())
+        putString(LISTS, JSONArray(lists.map { JSONObject().put("name", it.name).put("options", JSONArray(it.options)).put("weights", JSONObject(it.weights)) }).toString())
     }
 
     fun tools(): JSONObject = runCatching { JSONObject(file.getString(TOOLS, null) ?: "{}") }.getOrDefault(JSONObject())
@@ -55,6 +61,9 @@ class KeptStore(private val file: SharedPreferences) {
 
 private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
 
+private fun JSONObject?.weights(options: List<String>): Map<String, Int> =
+    if (this == null) emptyMap() else options.associateWith { optInt(it) }.filterValues { it in 2..MOST_WEIGHT }
+
 private fun JSONArray?.longs(): List<Long> = if (this == null) emptyList() else (0 until length()).map { optLong(it) }
 
 /** Everything that stands in the tools, as text. What is only shown for a moment, such as the last result, is not part of it. */
@@ -62,7 +71,7 @@ internal fun ChancesViewModel.toolsText(): String = JSONObject()
     .put("coin", JSONObject().put("heads", coin.heads).put("tails", coin.tails).put("streak", coin.streak).put("up", coin.headsUp))
     .put("dice", JSONObject().put("sides", dice.sides).put("values", JSONArray(dice.values.toList())))
     .put("straws", JSONObject().put("count", straws.count))
-    .put("wheel", options(wheel.entries, wheel.out, wheel.knockout))
+    .put("wheel", options(wheel.entries, wheel.out, wheel.knockout).put("weights", JSONObject(wheel.weights.toMap())))
     .put("picker", options(picker.entries, picker.out, picker.knockout))
     .put("teams", options(teams.entries, teams.out, false).put("count", teams.count).put("dealt", JSONArray(teams.dealt.flatMap { listOf(it.first, it.second) })))
     .put("cards", JSONObject().put("drawn", JSONArray(cards.drawn.map { it.number })).put("deck", JSONArray(cards.deck.map { it.number })))
@@ -87,7 +96,7 @@ internal fun ChancesViewModel.restoreTools(all: JSONObject) {
         }
     }
     all.optJSONObject("straws")?.optInt("count")?.takeIf { it in 2..10 }?.let { straws.deal(it) }
-    all.optJSONObject("wheel")?.let { restoreOptions(it, wheel.entries, wheel.out); wheel.knockout = it.optBoolean("knockout") }
+    all.optJSONObject("wheel")?.let { restoreOptions(it, wheel.entries, wheel.out); wheel.knockout = it.optBoolean("knockout"); wheel.weights.putAll(it.optJSONObject("weights").weights(wheel.everybody)) }
     all.optJSONObject("picker")?.let { restoreOptions(it, picker.entries, picker.out); picker.knockout = it.optBoolean("knockout") }
     all.optJSONObject("teams")?.let { o ->
         restoreOptions(o, teams.entries, teams.out)

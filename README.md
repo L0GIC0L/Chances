@@ -19,7 +19,7 @@ Pixel Fold: outer screen, inner screen and tabletop posture.
 | **Coin Toss** | A gold coin with a real edge is thrown into the air, spins end over end in 3D, lands with a squash. Tracks heads, tails and streaks. |
 | **Dice** | d4 – d20, 1 – 6 dice. Dice tumble while morphing through expressive shapes, then settle one after another. Shake the phone to roll. Shows the exact odds of the total. |
 | **Draw Straws** | Striped paper straws are shuffled in a fist; each player pulls one. The short one glows. |
-| **Wheel** | Drag or fling it. Every peg ticks the pointer (with haptics) and the rim lights chase while it spins. Up to 24 entries, lists that can be saved, and knock-out. |
+| **Wheel** | Drag or fling it. Every peg ticks the pointer (with haptics) and the rim lights chase while it spins. Up to 24 entries, slices up to five times as big, lists that can be saved, and knock-out. |
 | **Cards** | A burgundy-and-gilt deck. Cards fly off the deck and flip in 3D; earlier draws fan out below. |
 | **Number** | Odometer reels that stop left to right. Any range, optional "no repeats" raffle mode. |
 | **Oracle** | Ask a yes-or-no question; the sphere shakes, the liquid churns and an answer surfaces. Shake to ask. |

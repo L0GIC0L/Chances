@@ -99,4 +99,36 @@ class KeptTest {
         w.knockout = false; w.winner = 0; w.nextRound()
         assertEquals(3, w.entries.size)
     }
+
+    @Test
+    fun theSizesOfTheSlicesAreKept() {
+        vm.wheel.use(listOf("Ann", "Ben", "Cleo"), mapOf("Ben" to 3, "Nobody" to 2))
+        assertEquals(mapOf("Ben" to 3), vm.wheel.weights.toMap())
+        // Also while somebody is out.
+        vm.wheel.knockout = true; vm.wheel.winner = 1; vm.wheel.nextRound()
+        vm.saveList("Friends", vm.wheel.everybody, vm.wheel.weights.toMap())
+        vm.keep()
+        val back = ChancesViewModel(app)
+        assertEquals(mapOf("Ben" to 3), back.wheel.weights.toMap())
+        assertEquals(mapOf("Ben" to 3), back.lists.single().weights)
+        back.wheel.use(listOf("Ann", "Cleo"))
+        assertTrue(back.wheel.weights.isEmpty())
+        // Decide has no slices.
+        back.picker.use(back.lists.single().options, back.lists.single().weights)
+        assertEquals(1, back.picker.weight("Ben"))
+    }
+
+    @Test
+    fun aSliceGrowsAndStartsAgain() {
+        val w = vm.wheel
+        w.use(listOf("a", "b", "b"))
+        assertEquals(listOf(2, 3, 4, 5, 1), (1..5).map { w.grow("b"); w.weight("b") })
+        w.grow("b"); w.remove(2)
+        assertEquals("the other b is still there", 2, w.weight("b"))
+        w.remove(1)
+        assertEquals(1, w.weight("b"))
+        w.use(listOf("a", "b", "c")); w.knockout = true; w.winner = 0
+        w.grow("b"); w.nextRound()
+        assertEquals("who was picked still goes out", listOf("a"), w.out.toList())
+    }
 }

@@ -92,13 +92,13 @@ fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boole
     var naming by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<SavedList?>(null) }
     val begin = if (starters) Starters else emptyList()
-    fun use(list: SavedList) { options.use(list.options); onUsed() }
+    fun use(list: SavedList) { options.use(list.options, list.weights); onUsed() }
 
     Text("Lists", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (naming) {
         var name by rememberSaveable { mutableStateOf("") }
         val taken = vm.lists.any { it.name.equals(name.trim(), ignoreCase = true) }
-        fun save() { if (name.isNotBlank()) { vm.saveList(name.trim(), options.everybody); naming = false } }
+        fun save() { if (name.isNotBlank()) { vm.saveList(name.trim(), options.everybody, options.weights.orEmpty().toMap()); naming = false } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 name, { name = it.take(24) }, Modifier.weight(1f),
@@ -114,7 +114,7 @@ fun Lists(vm: ChancesViewModel, options: Options, accent: Accent, enabled: Boole
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val now = options.everybody
-        if ((vm.lists + begin).none { it.options.sorted() == now.sorted() }) AssistChip(
+        if ((vm.lists + begin).none { it.options.sorted() == now.sorted() && (options.weights == null || options.weights.orEmpty().toMap() == it.weights) }) AssistChip(
             onClick = { naming = !naming }, enabled = enabled,
             label = { Text(if (naming) "Do not save" else "Save this one") },
             leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, null, Modifier.size(18.dp), tint = accent.onSurface()) },

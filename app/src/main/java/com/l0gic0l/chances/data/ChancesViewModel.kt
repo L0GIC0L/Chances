@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -63,6 +64,24 @@ interface Options {
     var knockout: Boolean
     /** Those who are out, in the order they went. */
     val out: MutableList<String>
+    /** How many times as big the slices of some options are, by name. What is not in it counts once. Null where all are alike. */
+    val weights: MutableMap<String, Int>? get() = null
+
+    fun weight(name: String): Int = weights?.get(name) ?: 1
+
+    /** Twice as big, three times, and so on, and after the biggest back to once. */
+    fun grow(name: String) {
+        val all = weights ?: return
+        // Whoever goes out next still does.
+        if (!knockout) winner = null
+        if (weight(name) >= MOST_WEIGHT) all.remove(name) else all[name] = weight(name) + 1
+    }
+
+    fun remove(at: Int) {
+        val name = entries.removeAt(at)
+        winner = null
+        if (name !in everybody) weights?.remove(name)
+    }
 
     /** Before the next pick: takes the last one out or, when that would leave only one, brings everybody back. */
     fun nextRound() {
@@ -78,10 +97,11 @@ interface Options {
         out.clear()
     }
 
-    fun use(list: List<String>) {
+    fun use(list: List<String>, weights: Map<String, Int> = emptyMap()) {
         winner = null
         out.clear()
         entries.clear(); entries.addAll(list.take(MOST_OPTIONS))
+        this.weights?.let { all -> all.clear(); all.putAll(weights.filterKeys { name -> name in entries }) }
     }
 
     /** All of them, also those who are out. */
@@ -90,6 +110,7 @@ interface Options {
 
 class WheelModel : Options {
     override val entries = mutableStateListOf("Pizza", "Sushi", "Tacos", "Ramen", "Curry", "Burgers")
+    override val weights = mutableStateMapOf<String, Int>()
     var rotation by mutableStateOf(0f)
     override var winner by mutableStateOf<Int?>(null)
     override var knockout by mutableStateOf(false)
@@ -158,7 +179,7 @@ class TeamsModel : Options {
     val dealt = mutableStateListOf<Pair<Int, Int>>()
     var result by mutableStateOf<ResultInfo?>(null)
 
-    override fun use(list: List<String>) { super.use(list); gather() }
+    override fun use(list: List<String>, weights: Map<String, Int>) { super.use(list, weights); gather() }
 
     /** Takes everybody out of their teams, of which there are never more than names. */
     fun gather() { dealt.clear(); result = null; count = count.coerceIn(2, maxOf(2, minOf(MOST_TEAMS, entries.size))) }
@@ -215,9 +236,9 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
     val lists = mutableStateListOf<SavedList>()
 
     /** Saves [options] as [name], in place of a list that has the name already. */
-    fun saveList(name: String, options: List<String>) {
+    fun saveList(name: String, options: List<String>, weights: Map<String, Int> = emptyMap()) {
         lists.removeAll { it.name.equals(name, ignoreCase = true) }
-        lists.add(SavedList(name, options.toList()))
+        lists.add(SavedList(name, options.toList(), weights))
         lists.sortBy { it.name.lowercase() }
         kept.saveLists(lists)
     }
