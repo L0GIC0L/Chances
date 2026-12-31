@@ -12,14 +12,14 @@ Every tool has one thing to touch, a proper animation, and a result that can be 
 - **1.4.0, teams and tallies.** A tool that deals names into fair teams. The history can be narrowed to one tool, then
   shows how often each result came up against how often it should have, and can be shared.
 - **1.5.0, quicker to reach.** Touch and hold the icon to flip, roll or spin at once, and a tile for Quick Settings.
+- **1.6.0, weighted options.** An option on the wheel can be given a bigger slice, and the odds say so.
 
 ## Next
 
-- **1.6.0, weighted options.** An option on the wheel can be given a bigger slice, and the odds say so.
+- **1.7.0, dice notation.** Different dice in one roll, a bonus, the best or the worst of several, and saved rolls.
 
 ## Later
 
-- Dice notation: different dice in one roll, a bonus, the best or the worst of several, and saved rolls.
 - Your own answers for the oracle.
 - Card draws of several at once, and jokers.
 - Sounds, off at first.

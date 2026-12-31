@@ -265,4 +265,22 @@ class AppTest {
         assertEquals("each only once", 4, model.history.size)
         assertEquals(null, model.asked)
     }
+
+    @Test
+    fun aBiggerSliceCountsInTheOdds() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        model.wheel.use(listOf("Ann", "Ben", "Cleo"))
+        go("Wheel")
+        repeat(2) { compose.onNodeWithText("Ben", substring = true).performScrollTo().performClick(); compose.waitForIdle() }
+        compose.onNodeWithText("Ben ×3").assertExists()
+        // Decide shares the lists but not the slices, and this one is not saved yet.
+        compose.onNodeWithText("Save this one").assertExists()
+        compose.runOnUiThread { model.asked = Tool.Wheel }
+        repeat(8) { compose.waitForIdle(); compose.mainClock.advanceTimeBy(1000) }
+        compose.waitUntil("the wheel stands", 15_000) { model.wheel.result != null }
+        compose.waitForIdle()
+        picture("app-light-weights")
+        val got = model.wheel.result!!
+        assertEquals(if (got.headline == "Ben") com.l0gic0l.chances.data.odds(3, 5) else com.l0gic0l.chances.data.odds(1, 5), got.detail)
+    }
 }

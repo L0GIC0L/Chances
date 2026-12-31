@@ -1,0 +1,1 @@
+- The wheel takes weights: touch an option to make its slice two to five times as big. The odds count it, and saved lists remember it
