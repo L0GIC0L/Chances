@@ -147,6 +147,41 @@ class PickerModel : Options {
     var result by mutableStateOf<ResultInfo?>(null)
 }
 
+/** Names that are dealt into teams. Nobody is ever out here, so [knockout] stays off. */
+class TeamsModel : Options {
+    override val entries = mutableStateListOf("Ann", "Ben", "Cleo", "Dan", "Eva", "Finn")
+    override var winner by mutableStateOf<Int?>(null)
+    override var knockout = false
+    override val out = mutableListOf<String>()
+    var count by mutableIntStateOf(2)
+    /** Who has been dealt so far, in that order: the place in [entries] and the team. */
+    val dealt = mutableStateListOf<Pair<Int, Int>>()
+    var result by mutableStateOf<ResultInfo?>(null)
+
+    override fun use(list: List<String>) { super.use(list); gather() }
+
+    /** Takes everybody out of their teams, of which there are never more than names. */
+    fun gather() { dealt.clear(); result = null; count = count.coerceIn(2, maxOf(2, minOf(MOST_TEAMS, entries.size))) }
+
+    fun team(n: Int): List<String> = dealt.filter { it.second == n }.map { entries[it.first] }
+
+    companion object {
+        const val MOST_TEAMS = 6
+
+        /** Everybody once, one after the other. Sizes differ by one at most, and chance decides which teams are the larger ones. */
+        fun deal(names: Int, teams: Int, random: Random = Random): List<Pair<Int, Int>> {
+            val order = (0 until teams).shuffled(random)
+            return (0 until names).shuffled(random).mapIndexed { i, who -> who to order[i % teams] }
+        }
+
+        /** How likely two of [names] are to end up together, as so many cases in so many. */
+        fun together(names: Int, teams: Int): Pair<Long, Long> {
+            val sizes = List(teams) { names / teams + if (it < names % teams) 1 else 0 }
+            return sizes.sumOf { it.toLong() * (it - 1) } to names.toLong() * (names - 1)
+        }
+    }
+}
+
 class ChancesViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("chances", Context.MODE_PRIVATE)
 
@@ -170,7 +205,8 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
         if (history.size > MOST_HISTORY) history.removeAt(history.lastIndex)
     }
 
-    fun clearHistory() = history.clear()
+    /** Clears the results of [only], or all of them. */
+    fun clearHistory(only: Tool? = null) { history.removeAll { only == null || it.tool == only } }
 
     /** Lists the user has saved, in the order of their names. */
     val lists = mutableStateListOf<SavedList>()
@@ -197,6 +233,7 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
     val oracle = OracleModel()
     val rps = RpsModel()
     val picker = PickerModel()
+    val teams = TeamsModel()
 
     init {
         kept.history().take(MOST_HISTORY).forEach { history.add(it.copy(id = nextId++)) }

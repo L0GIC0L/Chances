@@ -73,6 +73,7 @@ fun Tool.polygon(): RoundedPolygon = when (this) {
     Tool.Oracle -> Polygons.flower
     Tool.Rps -> Polygons.cookie9
     Tool.Picker -> Polygons.triangle
+    Tool.Teams -> Polygons.clover
 }
 
 @Composable

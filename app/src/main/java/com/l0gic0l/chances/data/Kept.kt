@@ -64,6 +64,7 @@ internal fun ChancesViewModel.toolsText(): String = JSONObject()
     .put("straws", JSONObject().put("count", straws.count))
     .put("wheel", options(wheel.entries, wheel.out, wheel.knockout))
     .put("picker", options(picker.entries, picker.out, picker.knockout))
+    .put("teams", options(teams.entries, teams.out, false).put("count", teams.count).put("dealt", JSONArray(teams.dealt.flatMap { listOf(it.first, it.second) })))
     .put("cards", JSONObject().put("drawn", JSONArray(cards.drawn.map { it.number })).put("deck", JSONArray(cards.deck.map { it.number })))
     .put("number", JSONObject().put("min", number.min).put("max", number.max).put("noRepeats", number.noRepeats).put("used", JSONArray(number.used.toList())))
     .put("rps", JSONObject().put("you", rps.you).put("chance", rps.chance).put("draws", rps.draws))
@@ -88,6 +89,13 @@ internal fun ChancesViewModel.restoreTools(all: JSONObject) {
     all.optJSONObject("straws")?.optInt("count")?.takeIf { it in 2..10 }?.let { straws.deal(it) }
     all.optJSONObject("wheel")?.let { restoreOptions(it, wheel.entries, wheel.out); wheel.knockout = it.optBoolean("knockout") }
     all.optJSONObject("picker")?.let { restoreOptions(it, picker.entries, picker.out); picker.knockout = it.optBoolean("knockout") }
+    all.optJSONObject("teams")?.let { o ->
+        restoreOptions(o, teams.entries, teams.out)
+        teams.count = o.optInt("count", 2)
+        teams.gather()
+        val dealt = o.optJSONArray("dealt").longs().map { it.toInt() }.chunked(2).filter { it.size == 2 }.map { it[0] to it[1] }
+        if (dealt.map { it.first }.sorted() == teams.entries.indices.toList() && dealt.all { it.second in 0 until teams.count }) teams.dealt.addAll(dealt)
+    }
     all.optJSONObject("cards")?.let { o ->
         val drawn = o.optJSONArray("drawn").longs().map { it.toInt() }
         val deck = o.optJSONArray("deck").longs().map { it.toInt() }

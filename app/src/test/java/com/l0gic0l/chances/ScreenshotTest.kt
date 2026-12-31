@@ -10,6 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -22,6 +23,7 @@ import com.l0gic0l.chances.tools.Tool
 import com.l0gic0l.chances.ui.ChancesApp
 import com.l0gic0l.chances.ui.ToolHost
 import com.l0gic0l.chances.ui.theme.ChancesTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +97,22 @@ class PhoneScreens : ScreenshotBase() {
     @Test fun oracle() = tool(Tool.Oracle, "phone", action = "Ask the oracle", midMs = 1200)
     @Test fun rps() = tool(Tool.Rps, "phone", action = "Paper", midMs = 700)
     @Test fun picker() = tool(Tool.Picker, "phone", action = "Decide", midMs = 900)
+    @Test fun teams() = tool(Tool.Teams, "phone", action = "Deal", midMs = 1100)
+    @Test fun teamsLight() = tool(Tool.Teams, "phone-light", dark = false, action = "Deal", midMs = 1100)
+    @Test fun historyOfOneTool() {
+        listOf("7", "7", "8", "5", "12", "6", "9", "7").forEach { vm.record(Tool.Dice, "Total $it (2d6)", "a roll") }
+        vm.record(Tool.Coin, "Heads", "1 in 2")
+        openApp()
+        rule.onNode(hasText("History") and hasClickAction()).performClick()
+        rule.mainClock.advanceTimeBy(1500)
+        snap("phone-history")
+        rule.onNode(hasText("Dice") and hasClickAction()).performClick()
+        rule.mainClock.advanceTimeBy(1500)
+        snap("phone-history-dice")
+        rule.onNodeWithText("8 in all").assertExists()
+        rule.onNodeWithContentDescription("Clear the results of Dice").performClick()
+        assertEquals(listOf(Tool.Coin), vm.history.map { it.tool })
+    }
     @Test fun coinLight() = tool(Tool.Coin, "phone-light", dark = false)
     /** A tool growing out of its tile, and shrinking back into it without showing anything else on the way. */
     @Test fun diceOpensFromItsTile() {

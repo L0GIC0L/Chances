@@ -25,6 +25,7 @@ Pixel Fold: outer screen, inner screen and tabletop posture.
 | **Oracle** | Ask a yes-or-no question; the sphere shakes, the liquid churns and an answer surfaces. Shake to ask. |
 | **Rock Paper Scissors** | You versus chance, with the "Rock… Paper… Scissors… Shoot!" pump and a running score. |
 | **Decide** | A spotlight races across your options and slows to a stop, or shuffles them into a random order. It shares the wheel's saved lists and knock-out. |
+| **Teams** | Deals a list of names into two to six fair teams, one name at a time, and says how likely any two were to end up together. |
 
 Every result springs into a card with its probability ("1 in 6 · 16.7%"), fires a burst of shape confetti
 behind/around the result, and is saved to **History**. History, lists and what stands in every tool are kept when the app is closed.
