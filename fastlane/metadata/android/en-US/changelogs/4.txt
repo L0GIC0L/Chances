@@ -1,0 +1,4 @@
+- Nothing is lost any more: history, lists, scores and what stands in every tool are kept when the app is closed
+- Save a list of options under a name, and use it on the wheel and in Decide
+- Knock-out: whoever is picked is out next time, until one is left
+- The wheel takes up to 24 options

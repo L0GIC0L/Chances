@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.l0gic0l.chances.data.ChancesViewModel
+import com.l0gic0l.chances.data.MOST_OPTIONS
 import com.l0gic0l.chances.data.ResultInfo
 import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ChanceButton
@@ -108,10 +109,11 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     val n = m.entries.size
 
     fun decide() {
-        if (busy || n < 2) return
+        if (busy || m.entries.size < 2) return
         busy = true
         view = PickerView.Tokens
-        m.winner = null
+        m.nextRound()
+        val n = m.entries.size
         scope.launch {
             val winner = Random.nextInt(n)
             val steps = 22 + Random.nextInt(n)
@@ -125,7 +127,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             delay(250)
             m.winner = winner
             val name = m.entries[winner]
-            m.result = ResultInfo(name, "Chosen from $n · ${odds(1, n.toLong())}")
+            m.result = ResultInfo(name, "Chosen from $n · ${odds(1, n.toLong())}" + if (m.knockout) " · out next" else "")
             vm.record(tool, name, "From $n options")
             haptics.success()
             view = PickerView.Winner
@@ -159,7 +161,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 
     fun add() {
         val t = input.trim()
-        if (t.isNotEmpty() && n < 24 && !busy) { m.entries.add(t); input = ""; view = PickerView.Tokens; m.winner = null }
+        if (t.isNotEmpty() && n < MOST_OPTIONS && !busy) { m.entries.add(t); input = ""; view = PickerView.Tokens; m.winner = null }
     }
 
     ToolScreen(
@@ -199,7 +201,7 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        itemsIndexed(m.order, key = { _, it -> it + "#" + m.entries.indexOf(it) }) { i, e ->
+                        itemsIndexed(m.order, key = { i, it -> it + "#" + m.order.take(i).count { o -> o == it } }) { i, e ->
                             val acc = jewels.segment(m.entries.indexOf(e).coerceAtLeast(0))
                             Surface(Modifier.fillMaxWidth().animateItem(), shape = corner(20.dp), color = acc.container(), contentColor = acc.onContainer()) {
                                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -230,6 +232,8 @@ fun PickerScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 ChanceButton("Decide", Icons.Rounded.Shuffle, accent, Modifier.weight(1f), enabled = !busy && n >= 2) { decide() }
                 QuietButton("Random order", Icons.AutoMirrored.Rounded.Sort, Modifier.weight(1f), enabled = !busy && n >= 2) { order() }
             }
+            KnockoutRow(m, accent, enabled = !busy)
+            Lists(vm, m, accent, enabled = !busy) { m.result = null; view = PickerView.Tokens }
         },
     )
 }

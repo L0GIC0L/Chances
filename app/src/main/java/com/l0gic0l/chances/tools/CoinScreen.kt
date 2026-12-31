@@ -103,14 +103,14 @@ fun CoinScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             progress.snapTo(0f)
             progress.animateTo(1f, tween(1750, easing = LinearEasing))
             // Land: reset the spin so the resting angle is 0 with the right face up.
+            val again = m.heads + m.tails > 0 && heads == startHeads
             m.headsUp = heads
             startHeads = heads
             halfTurns = 0
             haptics.success()
             celebration.fire(accent.festive, Offset(0.5f, 0.42f))
             if (heads) m.heads++ else m.tails++
-            val prevStreakHeads = m.result?.headline?.startsWith("Heads")
-            m.streak = if (prevStreakHeads == heads) m.streak + 1 else 1
+            m.streak = if (again) m.streak + 1 else 1
             val name = if (heads) "Heads" else "Tails"
             m.result = ResultInfo(name, "${odds(1, 2)} · streak of ${m.streak}")
             vm.record(tool, name, odds(1, 2))

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -62,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.l0gic0l.chances.data.ChancesViewModel
+import com.l0gic0l.chances.data.MOST_OPTIONS
 import com.l0gic0l.chances.data.ResultInfo
 import com.l0gic0l.chances.data.odds
 import com.l0gic0l.chances.ui.components.ChanceButton
@@ -82,13 +82,6 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
-
-private val WheelPresets = listOf(
-    "Dinner" to listOf("Pizza", "Sushi", "Tacos", "Ramen", "Curry", "Burgers"),
-    "Yes / No" to listOf("Yes", "No", "Yes", "No"),
-    "Chores" to listOf("Dishes", "Laundry", "Vacuum", "Trash", "Bathroom"),
-    "Movie" to listOf("Comedy", "Thriller", "Sci-fi", "Romance", "Animated", "Horror", "Documentary"),
-)
 
 /** Index of the segment under the top pointer for a given wheel rotation (degrees, clockwise). */
 private fun segmentAt(rotation: Float, n: Int): Int {
@@ -132,12 +125,14 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 
     suspend fun finish() {
         m.rotation = rotation.value
-        val w = segmentAt(rotation.value, n)
+        val w = segmentAt(rotation.value, m.entries.size)
         m.winner = w
         val name = m.entries[w]
+        // Counted here, as somebody may have gone out since the wheel began to turn.
+        val all = m.entries.size
         val same = m.entries.count { it == name }.toLong()
-        m.result = ResultInfo(name, odds(same, n.toLong()))
-        vm.record(tool, name, "$n options")
+        m.result = ResultInfo(name, odds(same, all.toLong()) + if (m.knockout) " · out next" else "")
+        vm.record(tool, name, "$all options")
         haptics.success()
         celebration.fire(jewels.segment(w).festive, Offset(0.5f, 0.5f))
         winnerGlow.snapTo(0f)
@@ -148,7 +143,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
     fun spin(extra: Float = 0f) {
         if (spinning || n < 2) return
         spinning = true
-        m.winner = null
+        m.nextRound()
         scope.launch {
             haptics.heavy()
             val target = rotation.value + 360f * Random.nextInt(5, 9) + Random.nextFloat() * 360f + extra
@@ -168,7 +163,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 Modifier
                     .fillMaxSize()
                     .padding(16.dp)
-                    .pointerInput(n) {
+                    .pointerInput(jewels) {
                         // Drag the wheel around, fling to spin.
                         val tracker = VelocityTracker1D(isDataDifferential = false)
                         var unwrapped = 0f
@@ -179,7 +174,7 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                                 if (spinning) return@detectDragGestures
                                 tracker.resetTracking()
                                 lastAngle = angleOf(o); unwrapped = rotation.value
-                                m.winner = null
+                                m.nextRound()
                             },
                             onDragEnd = {
                                 if (spinning) return@detectDragGestures
@@ -225,11 +220,11 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
-                        if (input.isNotBlank() && n < 16 && !spinning) { m.entries.add(input.trim()); input = "" }
+                        if (input.isNotBlank() && n < MOST_OPTIONS && !spinning) { m.entries.add(input.trim()); input = "" }
                     }),
                 )
                 FilledTonalIconButton(
-                    onClick = { if (input.isNotBlank() && n < 16 && !spinning) { m.entries.add(input.trim()); input = "" } },
+                    onClick = { if (input.isNotBlank() && n < MOST_OPTIONS && !spinning) { m.entries.add(input.trim()); input = "" } },
                     modifier = Modifier.size(56.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = accent.container(), contentColor = accent.onContainer()),
                 ) { Icon(Icons.Rounded.Add, "Add") }
@@ -256,12 +251,8 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                     )
                 }
             }
-            Text("Presets", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WheelPresets.forEach { (name, list) ->
-                    AssistChip(onClick = { if (!spinning) { m.entries.clear(); m.entries.addAll(list); m.winner = null; m.result = null } }, label = { Text(name) })
-                }
-            }
+            KnockoutRow(m, accent, enabled = !spinning)
+            Lists(vm, m, accent, enabled = !spinning) { m.result = null }
         },
     )
 }
@@ -299,7 +290,7 @@ private fun DrawScope.drawWheel(
             val mid = -90f + (i + 0.5f) * sweep
             rotate(mid, c) {
                 val maxW = (r * 0.62f).toInt()
-                val fs = (r * (if (n > 10) 0.075f else 0.09f)).toSp()
+                val fs = (r * (if (n > 18) 0.06f else if (n > 10) 0.075f else 0.09f)).toSp()
                 val layout = tm.measure(
                     entries[i],
                     TextStyle(fontSize = fs, fontWeight = FontWeight.Bold, color = Color.White),

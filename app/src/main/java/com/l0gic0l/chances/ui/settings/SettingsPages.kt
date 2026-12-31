@@ -116,7 +116,7 @@ internal fun settingsPages(p: UiPrefs, act: SettingsActions): List<SettingPage> 
             groups = listOf(
                 group {
                     action("About Chances", "Version and source code", Icons.Rounded.Info, act.about)
-                    action("Reset settings", "Everything in Settings back to its default. Your history stays.", Icons.Rounded.SettingsBackupRestore, act.reset)
+                    action("Reset settings", "Everything in Settings back to its default. Your history and lists stay.", Icons.Rounded.SettingsBackupRestore, act.reset)
                 },
             ),
         ),

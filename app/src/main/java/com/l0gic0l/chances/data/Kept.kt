@@ -1,0 +1,116 @@
+package com.l0gic0l.chances.data
+
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import com.l0gic0l.chances.tools.Tool
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** A list of options under a name, for the wheel and Decide alike. */
+data class SavedList(val name: String, val options: List<String>)
+
+/** As many options as the wheel can show and still be read. */
+const val MOST_OPTIONS = 24
+
+/** How many results the history holds. */
+const val MOST_HISTORY = 500
+
+/**
+ * Keeps what was entered and what came out when the app is closed. Anything it cannot read, as from a later version,
+ * is left out, and the rest is read all the same.
+ */
+class KeptStore(private val file: SharedPreferences) {
+    fun history(): List<HistoryEntry> = objects(HISTORY).mapNotNull { o ->
+        val tool = Tool.byId(o.optString("tool")) ?: return@mapNotNull null
+        HistoryEntry(0, tool, o.optString("result"), o.optString("detail"), o.optLong("time"))
+    }
+
+    fun saveHistory(text: String) = file.edit { putString(HISTORY, text) }
+
+    fun lists(): List<SavedList> = objects(LISTS).map { SavedList(it.optString("name"), it.optJSONArray("options").strings()) }.filter { it.name.isNotBlank() && it.options.size >= 2 }
+
+    fun saveLists(lists: List<SavedList>) = file.edit {
+        putString(LISTS, JSONArray(lists.map { JSONObject().put("name", it.name).put("options", JSONArray(it.options)) }).toString())
+    }
+
+    fun tools(): JSONObject = runCatching { JSONObject(file.getString(TOOLS, null) ?: "{}") }.getOrDefault(JSONObject())
+
+    fun saveTools(text: String) = file.edit { putString(TOOLS, text) }
+
+    private fun objects(key: String): List<JSONObject> = runCatching {
+        val all = JSONArray(file.getString(key, null) ?: "[]")
+        (0 until all.length()).mapNotNull { all.optJSONObject(it) }
+    }.getOrDefault(emptyList())
+
+    companion object {
+        private const val HISTORY = "kept_history"
+        private const val LISTS = "kept_lists"
+        private const val TOOLS = "kept_tools"
+
+        fun historyText(history: List<HistoryEntry>): String = JSONArray(
+            history.map { JSONObject().put("tool", it.tool.id).put("result", it.result).put("detail", it.detail).put("time", it.time) },
+        ).toString()
+    }
+}
+
+private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
+
+private fun JSONArray?.longs(): List<Long> = if (this == null) emptyList() else (0 until length()).map { optLong(it) }
+
+/** Everything that stands in the tools, as text. What is only shown for a moment, such as the last result, is not part of it. */
+internal fun ChancesViewModel.toolsText(): String = JSONObject()
+    .put("coin", JSONObject().put("heads", coin.heads).put("tails", coin.tails).put("streak", coin.streak).put("up", coin.headsUp))
+    .put("dice", JSONObject().put("sides", dice.sides).put("values", JSONArray(dice.values.toList())))
+    .put("straws", JSONObject().put("count", straws.count))
+    .put("wheel", options(wheel.entries, wheel.out, wheel.knockout))
+    .put("picker", options(picker.entries, picker.out, picker.knockout))
+    .put("cards", JSONObject().put("drawn", JSONArray(cards.drawn.map { it.number })).put("deck", JSONArray(cards.deck.map { it.number })))
+    .put("number", JSONObject().put("min", number.min).put("max", number.max).put("noRepeats", number.noRepeats).put("used", JSONArray(number.used.toList())))
+    .put("rps", JSONObject().put("you", rps.you).put("chance", rps.chance).put("draws", rps.draws))
+    .toString()
+
+private fun options(entries: List<String>, out: List<String>, knockout: Boolean) =
+    JSONObject().put("options", JSONArray(entries.toList())).put("out", JSONArray(out.toList())).put("knockout", knockout)
+
+/** Puts back what [toolsText] wrote. A tool of which nothing sensible is left stays as it is when new. */
+internal fun ChancesViewModel.restoreTools(all: JSONObject) {
+    all.optJSONObject("coin")?.let {
+        coin.heads = it.optInt("heads"); coin.tails = it.optInt("tails"); coin.streak = it.optInt("streak"); coin.headsUp = it.optBoolean("up", true)
+    }
+    all.optJSONObject("dice")?.let { o ->
+        val sides = o.optInt("sides")
+        val values = o.optJSONArray("values").longs().map { it.toInt() }
+        if (sides in 2..100 && values.size in 1..6 && values.all { it in 1..sides }) {
+            dice.sides = sides; dice.count = values.size
+            dice.values.clear(); dice.values.addAll(values)
+        }
+    }
+    all.optJSONObject("straws")?.optInt("count")?.takeIf { it in 2..10 }?.let { straws.deal(it) }
+    all.optJSONObject("wheel")?.let { restoreOptions(it, wheel.entries, wheel.out); wheel.knockout = it.optBoolean("knockout") }
+    all.optJSONObject("picker")?.let { restoreOptions(it, picker.entries, picker.out); picker.knockout = it.optBoolean("knockout") }
+    all.optJSONObject("cards")?.let { o ->
+        val drawn = o.optJSONArray("drawn").longs().map { it.toInt() }
+        val deck = o.optJSONArray("deck").longs().map { it.toInt() }
+        // Every card once, or it is no deck.
+        if ((drawn + deck).sorted() == (0 until 52).toList()) {
+            cards.deck.clear(); cards.deck.addAll(deck.map(::cardOf))
+            cards.drawn.clear(); cards.drawn.addAll(drawn.map(::cardOf))
+        }
+    }
+    all.optJSONObject("number")?.let {
+        number.min = it.optString("min", number.min); number.max = it.optString("max", number.max); number.noRepeats = it.optBoolean("noRepeats")
+        number.used.addAll(it.optJSONArray("used").longs())
+    }
+    all.optJSONObject("rps")?.let { rps.you = it.optInt("you"); rps.chance = it.optInt("chance"); rps.draws = it.optInt("draws") }
+}
+
+private fun restoreOptions(from: JSONObject, entries: MutableList<String>, out: MutableList<String>) {
+    val options = from.optJSONArray("options").strings().take(MOST_OPTIONS)
+    if (options.size < 2) return
+    entries.clear(); entries.addAll(options)
+    out.clear(); out.addAll(from.optJSONArray("out").strings())
+}
+
+private val PlayingCard.number get() = suit * 13 + rank - 1
+
+private fun cardOf(number: Int) = PlayingCard(number % 13 + 1, number / 13)
