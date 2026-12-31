@@ -11,10 +11,10 @@ Every tool has one thing to touch, a proper animation, and a result that can be 
   Lists can be saved under a name, for the wheel and Decide alike. Knock-out takes out whoever was picked.
 - **1.4.0, teams and tallies.** A tool that deals names into fair teams. The history can be narrowed to one tool, then
   shows how often each result came up against how often it should have, and can be shared.
+- **1.5.0, quicker to reach.** Touch and hold the icon to flip, roll or spin at once, and a tile for Quick Settings.
 
 ## Next
 
-- **1.5.0, quicker to reach.** Touch and hold the icon to flip, roll or spin at once, and a tile for Quick Settings.
 - **1.6.0, weighted options.** An option on the wheel can be given a bigger slice, and the odds say so.
 
 ## Later

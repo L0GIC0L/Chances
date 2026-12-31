@@ -118,6 +118,8 @@ fun NumberScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         }
     }
 
+    WhenAsked(vm, tool) { go() }
+
     ToolScreen(
         tool = tool,
         onBack = onBack,

@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Chances</string>
+    <string name="shortcut_coin">Flip</string>
+    <string name="shortcut_coin_long">Flip a coin</string>
+    <string name="shortcut_dice">Roll</string>
+    <string name="shortcut_dice_long">Roll the dice</string>
+    <string name="shortcut_wheel">Spin</string>
+    <string name="shortcut_wheel_long">Spin the wheel</string>
+    <string name="shortcut_number">Number</string>
+    <string name="shortcut_number_long">Draw a number</string>
+    <string name="tile_coin">Flip a coin</string>
 </resources>

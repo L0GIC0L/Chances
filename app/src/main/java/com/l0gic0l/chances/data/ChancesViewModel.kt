@@ -197,6 +197,9 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
         lookStore.save(look)
     }
 
+    /** The tool that a shortcut asks for, until it has been set going. */
+    var asked by mutableStateOf<Tool?>(null)
+
     val history = mutableStateListOf<HistoryEntry>()
     private var nextId = 0L
 

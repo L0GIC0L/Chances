@@ -136,6 +136,8 @@ fun DiceScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
 
     ShakeDetector(enabled = !busy) { roll() }
 
+    WhenAsked(vm, tool) { roll() }
+
     ToolScreen(
         tool = tool,
         onBack = onBack,

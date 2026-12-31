@@ -249,4 +249,20 @@ class AppTest {
         assertTrue("$rows", rows >= hinge.bottom)
         picture("app-tabletop-look")
     }
+
+    @Test
+    fun aShortcutOpensAToolAndSetsItGoing() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        go("Settings")
+        for ((n, tool) in listOf(Tool.Coin, Tool.Dice, Tool.Wheel, Tool.Number).withIndex()) {
+            compose.runOnUiThread { model.asked = tool }
+            // The page slides in before the tool goes, so let it come to rest first.
+            repeat(4) { compose.waitForIdle(); compose.mainClock.advanceTimeBy(1000) }
+            compose.waitUntil("$tool went off", 15_000) { model.history.size > n }
+            assertEquals(tool, model.history.first().tool)
+        }
+        compose.waitForIdle()
+        assertEquals("each only once", 4, model.history.size)
+        assertEquals(null, model.asked)
+    }
 }

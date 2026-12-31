@@ -1,5 +1,10 @@
 package com.l0gic0l.chances.tools
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import com.l0gic0l.chances.data.ChancesViewModel
+import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BackHand
@@ -42,3 +47,15 @@ enum class Tool(
 /** The tool's color in the current theme. */
 val Tool.accent: Accent
     @Composable @ReadOnlyComposable get() = LocalJewels.current.of(this)
+
+/** Sets [tool] going by itself when a shortcut asked for it, once it has opened. */
+@Composable
+fun WhenAsked(vm: ChancesViewModel, tool: Tool, go: () -> Unit) {
+    val now by rememberUpdatedState(go)
+    LaunchedEffect(vm.asked) {
+        if (vm.asked != tool) return@LaunchedEffect
+        delay(500)
+        vm.asked = null
+        now()
+    }
+}

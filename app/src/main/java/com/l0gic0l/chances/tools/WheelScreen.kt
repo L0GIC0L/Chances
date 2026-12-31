@@ -152,6 +152,8 @@ fun WheelScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
         }
     }
 
+    WhenAsked(vm, tool) { spin() }
+
     ToolScreen(
         tool = tool,
         onBack = onBack,
