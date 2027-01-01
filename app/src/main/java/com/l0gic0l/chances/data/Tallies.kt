@@ -31,6 +31,8 @@ fun tallies(entries: List<HistoryEntry>): List<TallyGroup> = when (entries.first
         val of = Straws.matchEntire(e.detail)?.groupValues?.get(1)?.toInt()
         if (straw == null || of == null || of !in 2..100) null else Kind("$of straws") { (1..of).associate { "$it" to 1.0 / of } } to straw
     }
+    // By card, as the same hand hardly ever comes twice.
+    Tool.Cards -> listOf(group("Cards", entries.flatMap { cardNames(it.result) }, emptyMap()))
     null -> emptyList()
     // Of a list nobody knows any more what else stood in it.
     else -> listOf(group("Results", entries.map { it.result }, emptyMap()))

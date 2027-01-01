@@ -1,0 +1,3 @@
+- Cards: draw a hand of up to ten cards at once
+- Cards: two jokers, if you like
+- The history counts how often each card came up, in single draws and hands alike
