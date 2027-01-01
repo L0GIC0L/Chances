@@ -57,7 +57,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.random.Random
 
 /** Original answers, grouped: 0 = yes, 1 = unclear, 2 = no. */
 private val Answers = listOf(
@@ -93,13 +92,14 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             shake.snapTo(0f)
             shake.animateTo(1f, tween(950, easing = LinearEasing))
             delay(250)
-            val a = Random.nextInt(Answers.size)
-            m.answer = a
-            val (text, mood) = Answers[a]
+            val own = vm.oracles.find { it.name == m.own }?.options
+            val (text, mood) = own?.let { it.random() to null } ?: Answers.random()
+            m.answer = text
             haptics.success()
             reveal.animateTo(1f, spring(0.55f, 120f))
             val q = m.question.trim()
-            m.result = ResultInfo(text, (if (q.isNotEmpty()) "“$q” · " else "") + "${Moods[mood]} · ${odds(6, 18)} for this kind of answer")
+            m.result = ResultInfo(text, (if (q.isNotEmpty()) "“$q” · " else "") + if (own != null && mood == null) odds(own.count { it == text }.toLong(), own.size.toLong())
+                else "${Moods[mood ?: 1]} · ${odds(6, 18)} for this kind of answer")
             vm.record(tool, text, q.ifEmpty { "A silent question" })
             celebration.fire(accent.festive, Offset(0.5f, 0.5f), big = mood == 0)
             busy = false
@@ -183,7 +183,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                             drawPath(path, accent.light.copy(alpha = 0.6f), style = Stroke(size.width * 0.015f))
                         }
                         Text(
-                            if (m.answer >= 0) Answers[m.answer].first.uppercase() else "ASK ME",
+                            (m.answer ?: "Ask me").uppercase(),
                             style = TextStyle(
                                 color = Color.White, fontWeight = FontWeight.Bold,
                                 fontSize = (tri.value * 0.075f).sp, lineHeight = (tri.value * 0.085f).sp,
@@ -196,7 +196,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
             }
         },
         controls = {
-            ResultCard(m.result, accent, "Think of a yes-or-no question, then ask")
+            ResultCard(m.result, accent, if (m.own == null) "Think of a yes-or-no question, then ask" else "Think of a question for ${m.own}, then ask")
             OutlinedTextField(
                 m.question, { m.question = it.take(80) },
                 label = { Text("Your question (optional)") },
@@ -206,6 +206,7 @@ fun OracleScreen(vm: ChancesViewModel, onBack: (() -> Unit)?) {
                 keyboardActions = KeyboardActions(onDone = { ask() }),
             )
             ChanceButton("Ask the oracle", Icons.Rounded.AutoAwesome, accent, enabled = !busy) { ask() }
+            Oracles(vm, accent, enabled = !busy)
         },
     )
 }

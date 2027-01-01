@@ -1,0 +1,2 @@
+- New: an oracle of your own. Give it a name, write its answers, and ask
+- As many oracles as you like, kept beside the one that comes with the app

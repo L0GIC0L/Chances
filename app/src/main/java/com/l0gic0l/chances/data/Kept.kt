@@ -12,6 +12,10 @@ data class SavedList(val name: String, val options: List<String>, val weights: M
 /** As many options as the wheel can show and still be read. */
 const val MOST_OPTIONS = 24
 
+/** As many answers as an oracle can know, and as long as one can be to be read in its window. */
+const val MOST_ANSWERS = 24
+const val LONGEST_ANSWER = 24
+
 /** How many times as big as the others a slice can be. */
 const val MOST_WEIGHT = 5
 
@@ -30,13 +34,22 @@ class KeptStore(private val file: SharedPreferences) {
 
     fun saveHistory(text: String) = file.edit { putString(HISTORY, text) }
 
-    fun lists(): List<SavedList> = objects(LISTS).map { o ->
+    fun lists(): List<SavedList> = lists(LISTS)
+
+    fun saveLists(lists: List<SavedList>) = save(LISTS, lists)
+
+    /** Oracles are lists too, of their answers. */
+    fun oracles(): List<SavedList> = lists(ORACLES)
+
+    fun saveOracles(oracles: List<SavedList>) = save(ORACLES, oracles)
+
+    private fun lists(key: String): List<SavedList> = objects(key).map { o ->
         val options = o.optJSONArray("options").strings()
         SavedList(o.optString("name"), options, o.optJSONObject("weights").weights(options))
     }.filter { it.name.isNotBlank() && it.options.size >= 2 }
 
-    fun saveLists(lists: List<SavedList>) = file.edit {
-        putString(LISTS, JSONArray(lists.map { JSONObject().put("name", it.name).put("options", JSONArray(it.options)).put("weights", JSONObject(it.weights)) }).toString())
+    private fun save(key: String, lists: List<SavedList>) = file.edit {
+        putString(key, JSONArray(lists.map { JSONObject().put("name", it.name).put("options", JSONArray(it.options)).put("weights", JSONObject(it.weights)) }).toString())
     }
 
     fun rolls(): List<SavedRoll> = objects(ROLLS).mapNotNull { o ->
@@ -60,6 +73,7 @@ class KeptStore(private val file: SharedPreferences) {
     companion object {
         private const val HISTORY = "kept_history"
         private const val LISTS = "kept_lists"
+        private const val ORACLES = "kept_oracles"
         private const val ROLLS = "kept_rolls"
         private const val TOOLS = "kept_tools"
 
@@ -86,6 +100,7 @@ internal fun ChancesViewModel.toolsText(): String = JSONObject()
     .put("teams", options(teams.entries, teams.out, false).put("count", teams.count).put("dealt", JSONArray(teams.dealt.flatMap { listOf(it.first, it.second) })))
     .put("cards", JSONObject().put("drawn", JSONArray(cards.drawn.map { it.number })).put("deck", JSONArray(cards.deck.map { it.number })).put("hand", cards.hand).put("latest", cards.latest))
     .put("number", JSONObject().put("min", number.min).put("max", number.max).put("noRepeats", number.noRepeats).put("used", JSONArray(number.used.toList())))
+    .put("oracle", JSONObject().put("own", oracle.own ?: ""))
     .put("rps", JSONObject().put("you", rps.you).put("chance", rps.chance).put("draws", rps.draws))
     .toString()
 
@@ -125,6 +140,7 @@ internal fun ChancesViewModel.restoreTools(all: JSONObject) {
         number.min = it.optString("min", number.min); number.max = it.optString("max", number.max); number.noRepeats = it.optBoolean("noRepeats")
         number.used.addAll(it.optJSONArray("used").longs())
     }
+    all.optJSONObject("oracle")?.let { o -> oracle.choose(oracles.find { it.name == o.optString("own") }?.name) }
     all.optJSONObject("rps")?.let { rps.you = it.optInt("you"); rps.chance = it.optInt("chance"); rps.draws = it.optInt("draws") }
 }
 

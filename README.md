@@ -22,7 +22,7 @@ Pixel Fold: outer screen, inner screen and tabletop posture.
 | **Wheel** | Drag or fling it. Every peg ticks the pointer (with haptics) and the rim lights chase while it spins. Up to 24 entries, slices up to five times as big, lists that can be saved, and knock-out. |
 | **Cards** | A burgundy-and-gilt deck. Cards fly off the deck and flip in 3D; earlier draws fan out below. Up to ten in one draw, with jokers if you like. |
 | **Number** | Odometer reels that stop left to right. Any range, optional "no repeats" raffle mode. |
-| **Oracle** | Ask a yes-or-no question; the sphere shakes, the liquid churns and an answer surfaces. Shake to ask. |
+| **Oracle** | Ask a yes-or-no question; the sphere shakes, the liquid churns and an answer surfaces. Shake to ask. Oracles of your own give the answers you write for them. |
 | **Rock Paper Scissors** | You versus chance, with the "Rock… Paper… Scissors… Shoot!" pump and a running score. |
 | **Decide** | A spotlight races across your options and slows to a stop, or shuffles them into a random order. It shares the wheel's saved lists and knock-out. |
 | **Teams** | Deals a list of names into two to six fair teams, one name at a time, and says how likely any two were to end up together. |

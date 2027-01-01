@@ -78,6 +78,22 @@ class KeptTest {
     }
 
     @Test
+    fun oraclesAreKeptAndTheOneThatAnswersToo() {
+        vm.saveOracle("Grandma", listOf("Eat first", "Ask your father"))
+        vm.saveOracle("Cat", listOf("No", "Meow"))
+        vm.oracle.choose("Grandma")
+        vm.saveOracle("grandma", listOf("Eat first", "Ask your father", "Take a coat"))
+        assertEquals("the one that answers was replaced", "grandma", vm.oracle.own)
+        vm.keep()
+        val back = ChancesViewModel(app)
+        assertEquals(listOf("Cat", "grandma"), back.oracles.map { it.name })
+        assertEquals("grandma", back.oracle.own); assertTrue(back.lists.isEmpty())
+        back.deleteOracle(back.oracles.last()); back.keep()
+        assertEquals(null, back.oracle.own)
+        assertEquals(null, ChancesViewModel(app).oracle.own)
+    }
+
+    @Test
     fun whatCannotBeReadIsLeftOut() {
         app.getSharedPreferences("chances", Context.MODE_PRIVATE).edit {
             putString("kept_history", """[{"tool":"tarot","result":"x"},{"tool":"coin","result":"Tails","time":5}, 3]""")

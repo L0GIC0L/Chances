@@ -213,6 +213,37 @@ class AppTest {
         assertEquals(listOf("Ann", "Ben", "Cleo"), model.picker.entries.toList())
     }
 
+    @Test
+    fun anOracleOfOnesOwnAnswers() {
+        open(UiPrefs(theme = ThemeMode.LIGHT, dynamicColor = false, reduceMotion = true))
+        goTo("Oracle")
+        compose.onNodeWithText("Make your own").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Name of the oracle")).performScrollTo().performTextInput("Grandma")
+        compose.onNodeWithContentDescription("Make the oracle").performClick()
+        compose.waitForIdle()
+        assertEquals("Grandma", model.oracle.own)
+        for (answer in listOf("Eat something first", "Take a coat")) {
+            compose.onNode(hasSetTextAction() and hasText("Add an answer")).performScrollTo().performTextInput(answer)
+            compose.onNodeWithContentDescription("Add the answer").performClick()
+            compose.waitForIdle()
+        }
+        for (answer in listOf("Yes", "No", "Maybe")) {
+            compose.onNodeWithContentDescription("Remove the answer $answer").performScrollTo().performClick()
+            compose.waitForIdle()
+        }
+        assertEquals(listOf("Eat something first", "Take a coat"), model.oracles.single().options)
+        picture("app-light-oracle")
+        compose.onNodeWithText("Ask the oracle").performScrollTo().performClick()
+        compose.waitUntil(10_000) { model.history.isNotEmpty() }
+        compose.waitForIdle()
+        assertTrue(model.oracle.answer in model.oracles.single().options)
+        assertEquals(com.l0gic0l.chances.data.odds(1, 2), model.oracle.result!!.detail)
+        picture("app-light-oracle-answer")
+        compose.onNodeWithText("The old one").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(null, model.oracle.own)
+    }
+
     /** Two options may be called the same. */
     @Test
     fun decideOrdersOptionsOfTheSameName() {

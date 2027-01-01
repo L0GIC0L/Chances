@@ -15,10 +15,10 @@ Every tool has one thing to touch, a proper animation, and a result that can be 
 - **1.6.0, weighted options.** An option on the wheel can be given a bigger slice, and the odds say so.
 - **1.7.0, dice notation.** Different dice in one roll, a bonus, the best or the worst of several, and saved rolls.
 - **1.8.0, a hand of cards.** Up to ten cards in one draw, and jokers if you like.
+- **1.9.0, an oracle of your own.** As many as you like, each with a name and answers of its own.
 
 ## Next
 
-- **1.9.0, an oracle of your own.** Your own answers, saved like the lists of the wheel.
 - **1.10.0, a backup.** Lists, rolls and the history in one file, to keep or to take to another phone.
 
 ## Later

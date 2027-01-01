@@ -139,7 +139,15 @@ class NumberModel {
 
 class OracleModel {
     var question by mutableStateOf("")
-    var answer by mutableIntStateOf(-1)
+    /** What stands in the window, or null before the first question. */
+    var answer by mutableStateOf<String?>(null)
+    /** The name of the user's own oracle that answers, or null for the one that comes with the app. */
+    var own by mutableStateOf<String?>(null)
+        private set
+
+    /** Lets another oracle answer, which has said nothing yet. */
+    fun choose(own: String?) { if (own != this.own) { this.own = own; answer = null; result = null } }
+
     var result by mutableStateOf<ResultInfo?>(null)
 }
 
@@ -241,6 +249,25 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
         kept.saveLists(lists)
     }
 
+    /** Oracles the user has made, each a list of answers, in the order of their names. */
+    val oracles = mutableStateListOf<SavedList>()
+
+    /** Saves an oracle that gives [answers] as [name], in place of one that has the name already. */
+    fun saveOracle(name: String, answers: List<String>) {
+        val old = oracles.filter { it.name.equals(name, ignoreCase = true) }
+        oracles.removeAll(old)
+        oracles.add(SavedList(name, answers.toList()))
+        oracles.sortBy { it.name.lowercase() }
+        if (old.any { it.name == oracle.own }) oracle.choose(name)
+        kept.saveOracles(oracles)
+    }
+
+    fun deleteOracle(gone: SavedList) {
+        oracles.remove(gone)
+        if (oracle.own == gone.name) oracle.choose(null)
+        kept.saveOracles(oracles)
+    }
+
     /** Rolls the user has saved, in the order of their names. */
     val rolls = mutableStateListOf<SavedRoll>()
 
@@ -272,6 +299,7 @@ class ChancesViewModel(app: Application) : AndroidViewModel(app) {
         kept.history().take(MOST_HISTORY).forEach { history.add(it.copy(id = nextId++)) }
         lists.addAll(kept.lists())
         rolls.addAll(kept.rolls())
+        oracles.addAll(kept.oracles())
         restoreTools(kept.tools())
         // Whatever changes is on the disk a moment later. A wheel that spins or a name that is typed is not written at every step.
         viewModelScope.launch { snapshotFlow { KeptStore.historyText(history) }.drop(1).collectLatest { delay(SETTLED); kept.saveHistory(it) } }
