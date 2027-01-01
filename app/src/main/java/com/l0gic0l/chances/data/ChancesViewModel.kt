@@ -128,23 +128,6 @@ class WheelModel : Options {
     var result by mutableStateOf<ResultInfo?>(null)
 }
 
-data class PlayingCard(val rank: Int, val suit: Int)
-
-class CardsModel {
-    val deck = mutableStateListOf<PlayingCard>().apply { addAll(freshDeck()) }
-    val drawn = mutableStateListOf<PlayingCard>()
-    var result by mutableStateOf<ResultInfo?>(null)
-
-    fun reset() {
-        deck.clear(); deck.addAll(freshDeck()); drawn.clear(); result = null
-    }
-
-    companion object {
-        fun freshDeck(): List<PlayingCard> =
-            (0 until 4).flatMap { s -> (1..13).map { PlayingCard(it, s) } }.shuffled()
-    }
-}
-
 class NumberModel {
     var min by mutableStateOf("1")
     var max by mutableStateOf("100")

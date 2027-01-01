@@ -84,7 +84,7 @@ internal fun ChancesViewModel.toolsText(): String = JSONObject()
     .put("wheel", options(wheel.entries, wheel.out, wheel.knockout).put("weights", JSONObject(wheel.weights.toMap())))
     .put("picker", options(picker.entries, picker.out, picker.knockout))
     .put("teams", options(teams.entries, teams.out, false).put("count", teams.count).put("dealt", JSONArray(teams.dealt.flatMap { listOf(it.first, it.second) })))
-    .put("cards", JSONObject().put("drawn", JSONArray(cards.drawn.map { it.number })).put("deck", JSONArray(cards.deck.map { it.number })))
+    .put("cards", JSONObject().put("drawn", JSONArray(cards.drawn.map { it.number })).put("deck", JSONArray(cards.deck.map { it.number })).put("hand", cards.hand).put("latest", cards.latest))
     .put("number", JSONObject().put("min", number.min).put("max", number.max).put("noRepeats", number.noRepeats).put("used", JSONArray(number.used.toList())))
     .put("rps", JSONObject().put("you", rps.you).put("chance", rps.chance).put("draws", rps.draws))
     .toString()
@@ -117,13 +117,9 @@ internal fun ChancesViewModel.restoreTools(all: JSONObject) {
         if (dealt.map { it.first }.sorted() == teams.entries.indices.toList() && dealt.all { it.second in 0 until teams.count }) teams.dealt.addAll(dealt)
     }
     all.optJSONObject("cards")?.let { o ->
-        val drawn = o.optJSONArray("drawn").longs().map { it.toInt() }
-        val deck = o.optJSONArray("deck").longs().map { it.toInt() }
-        // Every card once, or it is no deck.
-        if ((drawn + deck).sorted() == (0 until 52).toList()) {
-            cards.deck.clear(); cards.deck.addAll(deck.map(::cardOf))
-            cards.drawn.clear(); cards.drawn.addAll(drawn.map(::cardOf))
-        }
+        fun cards(name: String) = o.optJSONArray(name).longs().filter { it in 0..53 }.map { PlayingCard.of(it.toInt()) }
+        cards.lay(cards("deck"), cards("drawn"), o.optInt("latest", 1))
+        cards.hand = o.optInt("hand", 1).coerceIn(1, MOST_CARDS)
     }
     all.optJSONObject("number")?.let {
         number.min = it.optString("min", number.min); number.max = it.optString("max", number.max); number.noRepeats = it.optBoolean("noRepeats")
@@ -138,7 +134,3 @@ private fun restoreOptions(from: JSONObject, entries: MutableList<String>, out: 
     entries.clear(); entries.addAll(options)
     out.clear(); out.addAll(from.optJSONArray("out").strings())
 }
-
-private val PlayingCard.number get() = suit * 13 + rank - 1
-
-private fun cardOf(number: Int) = PlayingCard(number % 13 + 1, number / 13)

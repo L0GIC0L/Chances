@@ -30,7 +30,8 @@ class KeptTest {
         vm.straws.deal(7)
         vm.wheel.use(listOf("Ann", "Ben", "Cleo")); vm.wheel.knockout = true; vm.wheel.winner = 1; vm.wheel.nextRound()
         vm.picker.use(listOf("Yes", "No"))
-        val top = vm.cards.deck.removeAt(vm.cards.deck.lastIndex); vm.cards.drawn.add(top)
+        vm.cards.reset(jokers = true); vm.cards.hand = 3
+        val hand = vm.cards.draw()
         val deck = vm.cards.deck.toList()
         vm.number.max = "49"; vm.number.noRepeats = true; vm.number.used.addAll(listOf(7L, 13L))
         vm.rps.you = 4
@@ -48,7 +49,8 @@ class KeptTest {
         assertEquals(listOf("Ann", "Cleo"), back.wheel.entries.toList())
         assertEquals(listOf("Ben"), back.wheel.out.toList()); assertTrue(back.wheel.knockout)
         assertEquals(listOf("Yes", "No"), back.picker.entries.toList())
-        assertEquals(deck, back.cards.deck.toList()); assertEquals(listOf(top), back.cards.drawn.toList())
+        assertEquals(deck, back.cards.deck.toList()); assertEquals(hand, back.cards.drawn.toList())
+        assertTrue(back.cards.jokers); assertEquals(3 to 3, back.cards.hand to back.cards.latest)
         assertEquals("49", back.number.max); assertEquals(listOf(7L, 13L), back.number.used.toList())
         assertEquals(4, back.rps.you)
         assertEquals(listOf(listOf("Cleo"), listOf("Ben"), listOf("Ann")), (0..2).map { back.teams.team(it) })

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.l0gic0l.chances.data.AppColors
 import com.l0gic0l.chances.data.ChancesViewModel
+import com.l0gic0l.chances.data.PlayingCard
 import com.l0gic0l.chances.data.ThemeMode
 import com.l0gic0l.chances.data.UiPrefs
 import com.l0gic0l.chances.tools.Tool
@@ -93,6 +94,12 @@ class PhoneScreens : ScreenshotBase() {
     @Test fun straws() = tool(Tool.Straws, "phone", action = "Reveal all", midMs = 400)
     @Test fun wheel() = tool(Tool.Wheel, "phone", action = "Spin", midMs = 1500)
     @Test fun cards() = tool(Tool.Cards, "phone", action = "Draw", midMs = 400)
+    @Test fun hand() {
+        vm.cards.lay(PlayingCard.deck(true).filter { !it.joker || it.red }, listOf(PlayingCard(0, 0)), 1)
+        vm.cards.hand = 5
+        tool(Tool.Cards, "phone-hand", action = "Draw 5", midMs = 700)
+    }
+    @Test fun handOfTen() { vm.cards.hand = 10; tool(Tool.Cards, "phone-ten", dark = false, action = "Draw 10", midMs = 900) }
     @Test fun number() = tool(Tool.Number, "phone", action = "Draw a number", midMs = 900)
     @Test fun oracle() = tool(Tool.Oracle, "phone", action = "Ask the oracle", midMs = 1200)
     @Test fun rps() = tool(Tool.Rps, "phone", action = "Paper", midMs = 700)
@@ -148,6 +155,7 @@ class UnfoldedScreens : ScreenshotBase() {
     }
     @Test fun dice() = tool(Tool.Dice, "unfolded")
     @Test fun cards() = tool(Tool.Cards, "unfolded", action = "Draw", midMs = 400)
+    @Test fun hand() { vm.cards.hand = 7; tool(Tool.Cards, "unfolded-hand", action = "Draw 7", midMs = 900) }
     @Test fun straws() = tool(Tool.Straws, "unfolded", action = "Reveal all", midMs = 400)
     @Test fun rps() = tool(Tool.Rps, "unfolded", action = "Paper", midMs = 700)
 }
